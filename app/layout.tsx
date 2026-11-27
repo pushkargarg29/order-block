@@ -7,6 +7,12 @@ import Prefetcher from '@/components/Prefetcher';
 import TermsAcceptanceGate from '@/components/TermsAcceptanceGate';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000')
+  ),
   title: { default: 'Stoclio — Institutional Order Block & Liquidity for NSE F&O', template: '%s · Stoclio' },
   description: 'See actual order blocks and liquidity on every active NSE F&O stock. Live Liquidity Board, Order Block Charts and Market X-Ray.',
   robots: { index: true, follow: true },
