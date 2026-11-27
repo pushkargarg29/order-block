@@ -562,3 +562,31 @@ small,.dim,.legend,.foot-bottom{font-size:max(13px,.8125rem)}
 @media(max-width:400px){
   .plan-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Subtle depth and direct feedback for interactive surfaces. */
+.feat,.mod-link,.leader-row,.tile,.faq details summary,.ctl3d button{
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background-color .2s ease
+}
+.card:not(.tbl-wrap):not(.pulse):not(.regime){
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease
+}
+.card:focus-within{border-color:rgba(76,201,255,.55)}
+.scene3d-stage{
+  border:1px solid rgba(124,180,255,.24);
+  background:radial-gradient(ellipse at 50% 30%,rgba(76,201,255,.18),transparent 68%),linear-gradient(145deg,#10264a,#09172d)
+}
+.ctl3d button{width:44px;height:44px}
+.ctl3d button:active{transform:scale(.96)}
+.feat:focus-visible,.mod-link:focus-visible,.leader-row:focus-visible,.tile:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){
+  .card:not(.tbl-wrap):not(.pulse):not(.regime):hover{
+    z-index:1;transform:translateY(-2px);border-color:rgba(124,180,255,.48);
+    box-shadow:0 12px 32px -18px rgba(76,201,255,.42),var(--shadow)
+  }
+  .feat:hover,.mod-link:hover,.leader-row:hover,.tile:hover{transform:translateY(-2px)}
+  .ctl3d button:hover{transform:translateY(-2px);border-color:var(--sky);box-shadow:0 8px 18px -12px rgba(76,201,255,.8)}
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.feat,.mod-link,.leader-row,.tile,.faq details summary,.ctl3d button{transition:none!important}
+  .card:not(.tbl-wrap):not(.pulse):not(.regime):hover,.feat:hover,.mod-link:hover,.leader-row:hover,.tile:hover,.ctl3d button:hover,.ctl3d button:active{transform:none}
+}

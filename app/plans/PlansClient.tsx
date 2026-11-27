@@ -11,7 +11,6 @@ import { f2, pct } from '@/components/fmt';
 import { planReadiness, planStatusMessage } from '@/lib/plan-status';
 
 type Sort = 'rank' | 'score' | 'dist' | 'rr' | 'risk' | 'symbol';
-const csvCell = (v: unknown) => { const s = v == null ? '' : String(v); const safe = /^[=+\-@]/.test(s) && !/^-?\d/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
 
 export default function PlansClient({ initial = null }: { initial?: ScanResult | null }) {
   const [tf, setTf] = useState<Timeframe>('15m');
@@ -50,17 +49,6 @@ export default function PlansClient({ initial = null }: { initial?: ScanResult |
     return planStatusMessage(p, ltp);
   };
 
-  const exportCsv = () => {
-    const head = ['Symbol', 'Direction', 'Score', 'Last traded price', 'Entry status', 'Entry price', 'Stop-loss price', 'Risk %', 'Take-profit 1', 'TP1 risk multiple', 'Take-profit 2', 'TP2 risk multiple', 'Take-profit 3', 'TP3 risk multiple', 'Invalidation price', 'Plan validity', 'Market flags'];
-    const lines = plans.map(r => { const p = r.plan; return [r.symbol, p.side === 'bull' ? 'LONG' : 'SHORT', r.score, live[r.symbol]?.ltp ?? r.ltp,
-      statusText(r), p.entry.toFixed(2), p.sl.toFixed(2), p.riskPct.toFixed(2),
-      ...p.tps.flatMap(t => [t.price.toFixed(2), t.r.toFixed(2)]), p.invalidation.toFixed(2), p.validity,
-      [r.ctx.flags.ban ? 'F&O ban' : '', r.ctx.flags.earnings ? `Results ${r.ctx.flags.earnings}` : ''].filter(Boolean).join('; ')].map(csvCell).join(','); });
-    const blob = new Blob([[head.join(','), ...lines].join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `stoclio-trade-plans-${tf}-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-
   const th = (k: Sort, label: string) => <th onClick={() => setSort(k)} aria-sort={sort === k ? 'descending' : 'none'}>{label}{sort === k ? ' ↓' : ''}</th>;
 
   return (
@@ -88,8 +76,6 @@ export default function PlansClient({ initial = null }: { initial?: ScanResult |
         <div className="seg" role="tablist" aria-label="Minimum score">{[0, 50, 60, 70].map(m => <button key={m} type="button" className={minScore === m ? 'on' : ''} onClick={() => setMinScore(m)}>{m ? `Score ≥ ${m}` : 'Any score'}</button>)}</div>
         <label className="muted chk"><input type="checkbox" checked={atEntry} onChange={e => setAtEntry(e.target.checked)} />Price at/through entry</label>
         <label className="muted chk"><input type="checkbox" checked={hideBan} onChange={e => setHideBan(e.target.checked)} />Exclude securities under F&amp;O ban</label>
-        <span className="spacer" />
-        <button type="button" className="btn" onClick={exportCsv} disabled={!plans.length}>Export CSV</button>
       </div>
 
       {error && <div className="notice err" style={{ marginBottom: 16 }}>⚠ {error}{data ? ' Showing the last available scan.' : ''}</div>}

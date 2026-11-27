@@ -14,12 +14,6 @@ type Key = 'symbol' | 'ltp' | 'changePct' | 'score' | 'rank' | 'er' | 'rsi' | 'r
 const val = (r: ScanRow, k: Key): number | string => {
   switch (k) { case 'oi': return r.ctx.oi?.oiChgPct ?? -999; case 'htf': return r.ctx.htf?.align ?? -9; case 'pcr': return r.ctx.walls?.pcr ?? -1; case 'symbol': return r.symbol; case 'dist': return r.zone?.distATR ?? 99; case 'rr': return r.plan?.rr ?? -1; case 'changePct': return r.changePct ?? 0; default: return r[k] as number; }
 };
-const csvCell = (value: unknown) => {
-  const text = value == null ? '' : String(value);
-  const safe = /^[=+\-@]/.test(text) && !/^-?\d/.test(text) ? `'${text}` : text;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
 export default function XrayClient({ initial = null }: { initial?: ScanResult | null }) {
   const [tf, setTf] = useState<Timeframe>('15m');
   const { data, error, loading } = useScan(tf, initial);
@@ -44,16 +38,6 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
 
   const th = (k: Key, label: string) => <th onClick={() => setSort(s => ({ k, d: s.k === k ? (s.d === 1 ? -1 : 1) : -1 }))}>{label}{sort.k === k ? (sort.d === -1 ? ' ↓' : ' ↑') : ''}</th>;
 
-  const exportCsv = () => {
-    const head = ['Symbol', 'Last traded price', 'Change %', 'Directional bias', 'Score', 'Model output (not calibrated)', 'Open-interest build-up', 'Open-interest change %', 'Higher-timeframe alignment', 'Reference index', 'Call open-interest wall', 'Put open-interest wall', 'Put-call ratio', 'F&O ban', 'Results date', 'Order-block bottom', 'Order-block top', 'Distance in ATR', 'Support', 'Resistance', 'Liquidity level', 'Entry', 'Stop loss', 'TP1', 'TP2', 'TP3', 'TP1 risk multiple', 'Efficiency ratio', 'Relative strength index', 'Relative volume'];
-    const lines = rows.map(r => [r.symbol, r.ltp, r.changePct?.toFixed(2), r.bias, r.score, r.pModel?.toFixed(3), r.ctx.oi?.buildup, r.ctx.oi?.oiChgPct.toFixed(2), r.ctx.htf?.align.toFixed(2), r.ctx.regime?.ref, r.ctx.walls?.callWall, r.ctx.walls?.putWall, r.ctx.walls?.pcr?.toFixed(2), r.ctx.flags.ban ? 'Y' : '', r.ctx.flags.earnings ?? '', r.zone?.bottom, r.zone?.top, r.zone?.distATR.toFixed(2), r.support, r.resistance, r.liquidity, r.plan?.entry.toFixed(2), r.plan?.sl.toFixed(2), r.plan?.tps[0].price.toFixed(2), r.plan?.tps[1].price.toFixed(2), r.plan?.tps[2].price.toFixed(2), r.plan?.rr.toFixed(2), r.er.toFixed(2), r.rsi.toFixed(1), r.rvol.toFixed(2)].map(csvCell).join(','));
-    const csv = ['\uFEFF' + head.map(csvCell).join(','), ...lines].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = `stoclio-xray-${tf}.csv`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
   return (
     <div className="container">
       <div className="page-head">
@@ -68,8 +52,6 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
         <label className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={oiOk} onChange={e => setOiOk(e.target.checked)} />Open interest confirms</label>
         <label className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={htfOk} onChange={e => setHtfOk(e.target.checked)} />Higher timeframes aligned</label>
         <label className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={hideBan} onChange={e => setHideBan(e.target.checked)} />Exclude securities under F&amp;O ban</label>
-        <span style={{ flex: 1 }} />
-        <button className="btn" onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
       </div>
       {error && <div className="notice err" style={{ marginBottom: 16 }}>⚠ {error}{data ? ' Showing the last available scan.' : ''}</div>}
       <div className="card tbl-wrap xray-table">

@@ -14,8 +14,8 @@ const Icon = ({ d }: { d: string }) => (
 const products = [
   { title: 'Liquidity Board', href: '/board', items: ['Ranked bullish and bearish setups, refreshed during market sessions', 'Entry, stop-loss and target levels for each valid order block', 'Range-bound securities and F&O-ban stocks are excluded from ranked lists'] },
   { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts with five timeframes of context'] },
-  { title: 'Trade Plans', href: '/plans', items: ['Entry, stop loss and TP1–TP3 for every valid setup', 'Exit rules for partial profit-taking and trailing stops', 'Filter by direction, score or entry status; export to CSV'] },
-  { title: 'Market X-Ray', href: '/xray', items: ['Every active NSE stock-futures symbol in one sortable table', 'Open-interest build-up, higher-timeframe trend and index regime', 'Filter, sort and export data to CSV'] }
+  { title: 'Trade Plans', href: '/plans', items: ['Entry, stop loss and TP1–TP3 for every valid setup', 'Exit rules for partial profit-taking and trailing stops', 'Filter plans by direction, score or entry status'] },
+  { title: 'Market X-Ray', href: '/xray', items: ['Every active NSE stock-futures symbol in one sortable table', 'Open-interest build-up, higher-timeframe trend and index regime', 'Filter and sort the full market universe'] }
 ];
 
 const pipeline = [
