@@ -1,5 +1,10 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Disclaimer & Risk' };
+export const metadata: Metadata = {
+  title: 'Disclaimer & Risk',
+  description: 'Risk disclosure and disclaimer for Stoclio market-analysis services.',
+  alternates: { canonical: '/disclaimer' },
+  robots: { index: true, follow: true }
+};
 export default function Page() {
   return (
     <div className="container" style={{ padding: '40px 20px' }}>

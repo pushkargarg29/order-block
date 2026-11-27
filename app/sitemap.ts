@@ -1,14 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getFnoUniverse } from '@/lib/instruments';
-
-function getSiteUrl() {
-  return (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : 'http://localhost:3000')
-  ).replace(/\/$/, '');
-}
+import { getSiteUrl } from '@/lib/site';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
@@ -19,7 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/chart',
     '/plans',
     '/xray',
-    '/methodology',
     '/disclaimer'
   ];
 

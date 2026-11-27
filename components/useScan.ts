@@ -28,14 +28,14 @@ function load(tf: Timeframe): Promise<void> {
       if (!r.ok) {
         const seconds = Number(r.headers.get('Retry-After'));
         e.retryAt = Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 30000);
-        throw new Error(j.error || 'Live data is temporarily unavailable.');
+        throw new Error(j.error || 'Market data is temporarily unavailable.');
       }
       e.data = j; e.error = null;
       e.retryAt = 0;
       try { localStorage.setItem(`stoclio:scan:${tf}`, JSON.stringify(j)); } catch { /* storage full or disabled */ }
     } catch (err) {
       if (e.retryAt <= Date.now()) e.retryAt = Date.now() + 30000;
-      e.error = err instanceof Error ? err.message : 'Live data is temporarily unavailable.';
+      e.error = err instanceof Error ? err.message : 'Market data is temporarily unavailable.';
     }
     finally { e.loading = false; e.inflight = null; notify(e); }
   })();

@@ -53,7 +53,7 @@ export default function BoardClient({ initial = null }: { initial?: ScanResult |
       <div className="page-head">
         <div>
           <h1><span className="grad">Liquidity Board</span></h1>
-          <p className="muted" style={{ marginTop: 6 }}>Highest-ranked order-block setups across active NSE F&amp;O stocks, updated in real time.</p>
+          <p className="muted" style={{ marginTop: 6 }}>Highest-ranked order-block setups across active NSE F&amp;O securities, refreshed during market sessions.</p>
         </div>
         <div className="toolbar">{data && <ModelBadge fitted={data.model.fitted} trainedAt={data.model.trainedAt} />}<EnrichmentCoverage enrichment={data?.enrichment} /><LiveBadge at={data?.quoteAt === undefined ? data?.at : data.quoteAt} coverage={data?.quoteCoverage} scanCoverage={data?.scanCoverage} sampleLabel="Quotes sampled" /><ScanDiagnostics data={data} /><TfSwitch value={tf} onChange={setTf} /></div>
       </div>

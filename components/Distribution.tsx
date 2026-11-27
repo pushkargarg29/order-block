@@ -32,7 +32,7 @@ export default function Distribution({ rows, onPick }: { rows: Pick<ScanRow, 'sy
       }))}
       <text x="22" y={H - 8} fill="#f87171" fontSize="13" fontWeight="700">Bearish</text>
       <text x={W - 22} y="20" fill="#34d399" fontSize="13" fontWeight="700" textAnchor="end">Bullish</text>
-      <text x={W / 2 + 8} y={H - 8} fill="#a3b4d4" fontSize="13">● Range-bound  ◉ Top-ranked</text>
+      <text x={W / 2 + 8} y={H - 8} fill="#a3b4d4" fontSize="13">● Range-bound  ◉ Highest-ranked</text>
     </svg>
   );
 }

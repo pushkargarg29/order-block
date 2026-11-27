@@ -47,7 +47,7 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
             walls={null} showWalls={false} initialCount={60} interactive={false} height={300} compact />
         </Link>
       ) : state === 'loading' ? <div className="skeleton" style={{ height: 300 }} />
-        : <div className="notice" style={{ minHeight: 120 }}>{state === 'empty' ? 'No qualifying order-block setup is currently available. View the full scan on the Liquidity Board.' : 'Live market data is temporarily unavailable. Please try again shortly.'}</div>}
+        : <div className="notice" style={{ minHeight: 120 }}>{state === 'empty' ? 'No qualifying order-block setup is currently available. Review the complete Liquidity Board.' : 'Live market data is temporarily unavailable. Please retry shortly.'}</div>}
       {row && (
         <div className="kv kv-3" style={{ marginTop: 14 }}>
           <div><small>Order block</small><b className={bull ? 'bull' : 'bear'}>{row.zone ? `${f2(row.zone.bottom)}–${f2(row.zone.top)}` : '—'}</b></div>

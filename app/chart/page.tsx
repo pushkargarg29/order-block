@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import StockSearch from '@/components/StockSearch';
 
-export const metadata: Metadata = { title: 'Order Block Charts' };
+export const metadata: Metadata = {
+  title: 'Order Block Charts',
+  description: 'Search and analyze order blocks, fair value gaps and liquidity across active NSE F&O stocks.',
+  alternates: { canonical: '/chart' }
+};
 
 export default function ChartIndexPage() {
   return (

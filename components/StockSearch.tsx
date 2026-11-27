@@ -29,13 +29,13 @@ export default function StockSearch({ className = '', onNavigate, timeframe, pla
     setError('');
     request.current = fetch('/api/universe')
       .then(async response => {
-        if (!response.ok) throw new Error('Could not load the stock list.');
+        if (!response.ok) throw new Error('The stock directory could not be loaded.');
         const data = await response.json() as { symbols?: Stock[] };
         if (!Array.isArray(data.symbols)) throw new Error('The stock list response was invalid.');
         setStocks(data.symbols);
       })
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : 'Could not load the stock list.');
+        setError(cause instanceof Error ? cause.message : 'The stock directory could not be loaded.');
       })
       .finally(() => {
         setLoading(false);
@@ -93,7 +93,7 @@ export default function StockSearch({ className = '', onNavigate, timeframe, pla
       </form>
       {open && query.trim() && (loading || error || matches.length > 0 || stocks.length > 0) && (
         <div className="stock-search-results">
-          {loading && <p className="stock-search-message" role="status">Loading stock symbols...</p>}
+          {loading && <p className="stock-search-message" role="status">Loading eligible securities…</p>}
           {error && <p className="stock-search-message err" role="alert">{error}</p>}
           {!loading && !error && matches.length > 0 && (
             <ul id={resultsId} role="listbox" aria-label="Matching stocks">
@@ -107,7 +107,7 @@ export default function StockSearch({ className = '', onNavigate, timeframe, pla
             </ul>
           )}
           {!loading && !error && stocks.length > 0 && !matches.length && (
-            <p className="stock-search-message">No matching symbol was found among active NSE F&amp;O stocks.</p>
+            <p className="stock-search-message">No eligible matching symbol was found.</p>
           )}
         </div>
       )}

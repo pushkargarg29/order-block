@@ -41,7 +41,7 @@ export function LivePulse() {
 function LeaderList({ rows, side, live }: { rows: ScanRow[]; side: 'bull' | 'bear'; live: Record<string, { ltp: number; changePct: number }> }) {
   return (
     <div className="card glass leaders">
-      <h3 className={side}>{side === 'bull' ? '↗ Top-ranked bullish setups' : '↘ Top-ranked bearish setups'}</h3>
+      <h3 className={side}>{side === 'bull' ? '↗ Highest-ranked bullish setups' : '↘ Highest-ranked bearish setups'}</h3>
       {rows.length === 0 ? <p className="muted" style={{ marginTop: 12 }}>No qualifying {side === 'bull' ? 'bullish' : 'bearish'} setups are available.</p> : (
         <ol>
           {rows.map((r, i) => {

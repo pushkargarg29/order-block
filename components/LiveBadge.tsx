@@ -23,7 +23,7 @@ export default function LiveBadge({ at, coverage, scanCoverage, coverageScope = 
   const scanPercent = scanCoverage == null ? null : Math.round(scanCoverage * 1000) / 10;
   const title = `${coverage == null
     ? scanAt != null ? `Latest data sample: ${fmtIST(scanAt, true)} IST` : 'Waiting for the first market scan'
-    : `Live price quotes are available for ${percent}% of ${coverageScope}`}${scanPercent == null ? '' : ` · scan coverage ${scanPercent}%`}${scanAt != null ? ` · sampled ${fmtIST(scanAt, true)} IST` : ''}`;
+    : `Current price quotes are available for ${percent}% of ${coverageScope}`}${scanPercent == null ? '' : ` · scan coverage ${scanPercent}%`}${scanAt != null ? ` · sampled ${fmtIST(scanAt, true)} IST` : ''}`;
   return (
     <span className={`pill live-badge ${state}`} title={title}>
       <span className={`live-dot ${state === 'live' ? '' : state === 'delayed' || state === 'partial' || state === 'partial-scan' ? 'warn' : 'off'}`} />

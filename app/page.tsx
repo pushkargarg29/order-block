@@ -12,7 +12,7 @@ const Icon = ({ d }: { d: string }) => (
 );
 
 const products = [
-  { title: 'Liquidity Board', href: '/board', items: ['Top-ranked bullish and bearish setups, updated in real time', 'Entry, stop loss and targets for each order block', 'Range-bound stocks and securities under F&O ban are excluded from ranked setup lists'] },
+  { title: 'Liquidity Board', href: '/board', items: ['Ranked bullish and bearish setups, refreshed during market sessions', 'Entry, stop-loss and target levels for each valid order block', 'Range-bound securities and F&O-ban stocks are excluded from ranked lists'] },
   { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts with five timeframes of context'] },
   { title: 'Trade Plans', href: '/plans', items: ['Entry, stop loss and TP1–TP3 for every valid setup', 'Exit rules for partial profit-taking and trailing stops', 'Filter by direction, score or entry status; export to CSV'] },
   { title: 'Market X-Ray', href: '/xray', items: ['Every active NSE stock-futures symbol in one sortable table', 'Open-interest build-up, higher-timeframe trend and index regime', 'Filter, sort and export data to CSV'] }
@@ -52,30 +52,30 @@ export default async function Home() {
         <div className="hero-3d" aria-hidden="true"><div className="floor" /><div className="orb o1" /><div className="orb o2" /></div>
         <section className="container hero">
           <div className="hero-copy">
-            <span className="pill"><span className="live-dot" /> Live analysis across active NSE F&amp;O stocks</span>
+            <span className="pill"><span className="live-dot" /> Market analysis across active NSE F&amp;O stocks</span>
             <h1 className="hero-title">
-              <span>See Real</span>
+              <span>Identify</span>
               <span className="hero-title-highlight"><span className="hl-box"><span className="grad">Order Blocks</span></span></span>
               <span className="grad">&amp; Liquidity</span>
             </h1>
-            <p className="lead">Order blocks, liquidity pools and liquidity sweeps across the active NSE F&amp;O universe—scored, confirmed with open-interest data and ranked in real time.</p>
+            <p className="lead">Structured analysis of order blocks, liquidity pools and liquidity sweeps across the active NSE F&amp;O universe, supported by open-interest data and quantitative ranking.</p>
             <ul>
               <li><Icon d="M7 3v18M17 3v18M4 7h6v8H4zM14 9h6v6h-6z" /> Order blocks validated by displacement, volume and imbalance</li>
-              <li><Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 2v5M12 17v5M2 12h5M17 12h5" /> Liquidity pools and sweeps detected in real time</li>
+              <li><Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 2v5M12 17v5M2 12h5M17 12h5" /> Liquidity pools and sweeps identified through consistent rules</li>
               <li><Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12l3 3 5-6" /> Range-bound stocks are automatically filtered out</li>
               <li><Icon d="M3 4h14v10H3zM7 18h6M19 8h2v12h-6v-4" /> Optimized for phones, tablets and desktops</li>
             </ul>
             <div className="cta-row">
               <Link href="/board" className="btn btn-primary">Open Liquidity Board →</Link>
-              <a href="/methodology" className="btn">How it works</a>
+              <a href="/methodology" className="btn">View methodology</a>
             </div>
-            <p className="dim" style={{ marginTop: 16, fontSize: 14 }}>Free to use · No account required</p>
+            <p className="dim" style={{ marginTop: 16, fontSize: 14 }}>Available without registration or subscription</p>
           </div>
           <TiltCard max={4}>
             <div className="card glass hero-card">
               <div className="hero-card-head">
-                <span className="pill neutp">LIVE SETUP</span>
-                <div><div className="hero-card-title">Top-ranked setup</div><div className="muted">The highest-ranked active order-block setup.</div></div>
+                <span className="pill neutp">CURRENT SETUP</span>
+                <div><div className="hero-card-title">Highest-ranked setup</div><div className="muted">The leading qualifying order-block setup.</div></div>
               </div>
               <LiveSetup initial={top} />
             </div>
@@ -85,9 +85,9 @@ export default async function Home() {
       </div>
 
       <section className="container section">
-        <span className="pill center-pill"><span className="live-dot" /> Live leaders · 15m</span>
-        <h2>Today&apos;s <span className="grad">top-ranked</span> setups</h2>
-        <p className="sub">Ranked by score and distance to the order block. Prices update every few seconds in market hours. Select any stock to open its full chart.</p>
+        <span className="pill center-pill"><span className="live-dot" /> Market leaders · 15-minute timeframe</span>
+        <h2>Highest-ranked <span className="grad">NSE setups</span></h2>
+        <p className="sub">Ranked by quantitative score and proximity to the order block. Select any security to open its detailed analysis.</p>
         <LiveLeaders />
         <div style={{ textAlign: 'center', marginTop: 24 }}><Link href="/board" className="btn">See the full Liquidity Board →</Link></div>
       </section>
@@ -141,7 +141,7 @@ export default async function Home() {
             <h3 className="vs-title dim">Without Stoclio</h3>
             {['Entries placed into institutional supply', 'No view of resting liquidity', 'Capital tied up in range-bound stocks'].map(t => <div key={t} className="xrow muted"><span className="x">✕</span>{t}</div>)}
           </div>
-          <div className="vs-badge">VS</div>
+          <div className="vs-badge">Comparison</div>
           <div className="card with" style={{ padding: 'var(--card-padding)' }}>
             <h3 className="vs-title">With <span className="grad">Stoclio</span></h3>
             {['Entries aligned with institutional order blocks', 'Liquidity levels mapped on every chart', 'Only high-conviction setups, ranked'].map(t => <div key={t} className="xrow"><span className="v">✓</span>{t}</div>)}
@@ -159,8 +159,8 @@ export default async function Home() {
       </section>
 
       <section className="container section" style={{ textAlign: 'center' }}>
-        <h2>Start with today&apos;s <span className="grad">top-ranked setups</span></h2>
-        <p className="sub">NSE market data, documented rules and no account required.</p>
+        <h2>Review the highest-ranked <span className="grad">NSE setups</span></h2>
+        <p className="sub">NSE market data, documented methodology and no registration requirement.</p>
         <Link href="/board" className="btn btn-primary">Open Liquidity Board →</Link>
       </section>
     </ScanProvider>

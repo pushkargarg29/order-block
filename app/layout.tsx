@@ -5,16 +5,12 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Prefetcher from '@/components/Prefetcher';
 import TermsAcceptanceGate from '@/components/TermsAcceptanceGate';
+import { getSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : 'http://localhost:3000')
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: { default: 'Stoclio — Institutional Order Block & Liquidity for NSE F&O', template: '%s · Stoclio' },
-  description: 'See actual order blocks and liquidity on every active NSE F&O stock. Live Liquidity Board, Order Block Charts and Market X-Ray.',
+  description: 'Professional NSE market-structure analysis covering order blocks, liquidity, open interest and directional setups across active F&O stocks.',
   robots: { index: true, follow: true },
   referrer: 'strict-origin-when-cross-origin'
 };
