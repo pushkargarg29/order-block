@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   referrer: 'strict-origin-when-cross-origin'
 };
-export const viewport: Viewport = { themeColor: '#040914', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#08152a', width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await headers();

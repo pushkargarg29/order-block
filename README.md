@@ -36,7 +36,7 @@ Review the out-of-sample metrics, then commit the JSON and redeploy; the site ba
 
 ## Deploy on Vercel
 1. Push to GitHub → import in Vercel.
-2. Settings → Environment Variables → `UPSTOX_ACCESS_TOKEN`, `CRON_SECRET` (at least 32 characters), and `METHODOLOGY_PIN` (the four-digit access PIN; share it out of band). The PIN is required on each Methodology page load; failed attempts are rate-limited per instance and IP.
+2. Settings → Environment Variables → `UPSTOX_ACCESS_TOKEN` and `CRON_SECRET` (at least 32 characters). The methodology page is public and requires no PIN.
 3. Deploy. Confirm your Vercel plan supports the `/api/scan` `maxDuration = 300` setting and configure an authenticated post-deploy warm-up.
 
 ## Rate limits & refresh (important)

@@ -78,7 +78,7 @@ export function paint(ctx: CanvasRenderingContext2D, prims: Prim[]) {
 
 export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, align: CanvasTextAlign = 'left', size = 11, weight = 700) {
   ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(4,9,20,.72)';
+  ctx.fillStyle = 'rgba(8,21,42,.78)';
   const w = ctx.measureText(text).width, x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
   ctx.fillRect(x0 - 4, y - size / 2 - 3, w + 8, size + 6);
   ctx.fillStyle = color; ctx.fillText(text, x, y);
