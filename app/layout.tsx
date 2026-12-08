@@ -8,6 +8,7 @@ import TermsAcceptanceGate from '@/components/TermsAcceptanceGate';
 import ScrollProgress from '@/components/ScrollProgress';
 import TimeframeProvider from '@/components/TimeframeProvider';
 import MarketFeedProvider from '@/components/MarketFeedProvider';
+import StoclioAI from '@/components/StoclioAI';
 import { getSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <main>{children}</main>
               <Footer />
               <Prefetcher />
+              <StoclioAI />
             </MarketFeedProvider>
           </TimeframeProvider>
         </TermsAcceptanceGate>

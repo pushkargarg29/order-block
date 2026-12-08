@@ -1,0 +1,40 @@
+import { NextRequest } from 'next/server';
+import { errorResponse, guard, json, SYMBOL_RE } from '@/lib/guard';
+import { isTimeframe } from '@/lib/types';
+import { getChart } from '@/lib/snapshot';
+import { answerStoclioAI } from '@/lib/stoclio-ai';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+export async function POST(req: NextRequest) {
+  const blocked = await guard(req, 30, 'assistant');
+  if (blocked) return blocked;
+  const contentLength = Number(req.headers.get('content-length') ?? 0);
+  if (contentLength > 4096) return json({ error: 'Request is too large.' }, 413);
+
+  const body: unknown = await req.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Invalid request.' }, 400);
+  const payload = body as Record<string, unknown>;
+  const question = typeof payload.question === 'string' ? payload.question.trim() : '';
+  const symbol = typeof payload.symbol === 'string' ? payload.symbol.trim().toUpperCase() : '';
+  const tf = payload.tf ?? '15m';
+  if (!question || question.length > 500) return json({ error: 'Enter a question under 500 characters.' }, 400);
+  if (symbol && !SYMBOL_RE.test(symbol)) return json({ error: 'Enter a valid stock symbol.' }, 400);
+  if (!isTimeframe(tf)) return json({ error: 'Invalid timeframe.' }, 400);
+
+  try {
+    if (!symbol) return json({ answer: answerStoclioAI(question), at: Date.now() });
+    const snapshot = await getChart(symbol, tf);
+    if (!snapshot) return json({ error: 'That symbol is not in the active F&O universe.' }, 404);
+    return json({
+      answer: answerStoclioAI(question, snapshot),
+      symbol: snapshot.symbol,
+      tf: snapshot.tf,
+      at: snapshot.at
+    });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
