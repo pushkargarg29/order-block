@@ -173,5 +173,5 @@ export const BT_HISTORY: Record<Timeframe, { unit: 'minutes' | 'hours' | 'days';
   '30m': { unit: 'minutes', interval: 30, days: 365 },
   '1h': { unit: 'hours', interval: 1, days: 365 },
   '4h': { unit: 'hours', interval: 4, days: 1200 },
-  '1d': { unit: 'days', interval: 1, days: 3000 }
+  '1d': { unit: 'days', interval: 1, days: 3650 }
 };

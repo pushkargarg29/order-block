@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   try {
     const inst = await findSymbol(symbol);
     if (!inst) return json({ error: 'Symbol is not an active F&O stock' }, 404);
-    const res = await memo(`bt:${symbol}:${tf}`, 6 * 3600000, async () => {
+    const res = await memo(`bt:${symbol}:${tf}:${tf === '1d' ? 'daily-10y' : 'v1'}`, 6 * 3600000, async () => {
       const h = HISTORY[tf];
       const candles = await getHistory(inst.key, h.unit, h.interval, h.days);
       const trades = runBacktest(candles, tf);

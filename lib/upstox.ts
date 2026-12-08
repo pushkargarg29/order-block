@@ -95,6 +95,9 @@ export function getToday5m(key: string, ttl = 240000): Promise<Candle[]> {
 /** Daily candles (420d) — history cached per day; today's bar is appended from a live quote by the caller. */
 export const getDaily = (key: string) => dayHistory(key, 'days', 1, 420);
 
+/** Deep daily history for single-symbol charts; keep universe scans on the shorter getDaily window. */
+export const getDailyHistory = (key: string) => dayHistory(key, 'days', 1, 3650);
+
 /** Intraday series: 1m uses native candles; larger frames resample cached 5m candles. */
 export async function getCandles(key: string, tf: Timeframe, todayTtl?: number): Promise<Candle[]> {
   if (tf === '1d') return getDaily(key);

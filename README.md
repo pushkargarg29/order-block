@@ -4,11 +4,13 @@ Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login
 
 ## What's inside
 - **Liquidity Board** (`/board`) — every active F&O stock scanned; top-20 bullish / bearish ranked by score × proximity. Index/VIX regime bar, OI and HTF chips, ban list excluded from ranked lists.
+- **Watchlist** (`/watchlist`) — save up to 30 active F&O symbols in the browser; see live prices, selected-timeframe rank and bias, order-block distance, trade levels and OI / HTF context together.
 - **Order Block Charts** (`/chart`) — search for an active F&O stock, then view order blocks, FVGs, liquidity pools, sweeps, BOS/CHoCH, EMA 20/50, trade plan, **option OI walls & max pain**, score breakdown, OI / HTF / regime / option-chain panels and a **per-stock backtest**. Interactive 2D charts use TradingView Lightweight Charts; the chart displays its required attribution.
 - **Market X-Ray** (`/xray`) — full quant table with OI build-up, HTF alignment, reference index, OI walls, PCR, flags; filters + CSV export.
 - **Scan diagnostics** — inspect scan/quote coverage, failed symbols, quote sample time, regime/calendar availability and candidate-level OI/options enrichment on the homepage, Liquidity Board, Trade Plans and Market X-Ray.
 - **Methodology** — every rule and weight.
 - **Seven timeframes** — 1m, 5m, 15m, 30m, 1h, 4h and 1d across scans, charts, plans, X-Ray and backtests.
+- **Long-range daily data** — daily charts and per-stock backtests use up to 10 years of history; universe scans stay on a shorter cached window, and intraday history remains provider-limited.
 
 ## The five institutional modules
 | # | Module | Where |

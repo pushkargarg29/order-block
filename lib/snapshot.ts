@@ -5,7 +5,7 @@ import type { Analysis, Candle, ScanResult, ScanRow, Timeframe } from './types';
 import { scan } from './scanner';
 import { findSymbol } from './instruments';
 import { analyzeSymbol } from './pipeline';
-import { getCandles } from './upstox';
+import { getCandles, getDailyHistory } from './upstox';
 import { publicRegime } from './context';
 import { modelInfo } from './model';
 
@@ -58,12 +58,18 @@ export type ChartPayload = Awaited<ReturnType<typeof buildChart>>;
 async function buildChart(symbol: string, tf: Timeframe) {
   const inst = await findSymbol(symbol);
   if (!inst) return null;
-  const r = await analyzeSymbol(inst, tf);
+  const [r, dailyHistory] = await Promise.all([
+    analyzeSymbol(inst, tf),
+    tf === '1d' ? getDailyHistory(inst.key) : Promise.resolve(null)
+  ]);
+  const candles = dailyHistory
+    ? Array.from(new Map([...dailyHistory, ...r.candles].map(c => [c.t, c])).values()).sort((a, b) => a.t - b.t).slice(-2600)
+    : r.candles.slice(-600);
   return {
-    symbol: inst.symbol, name: inst.name, lot: inst.lot, tf, candles: r.candles.slice(-600),
+    symbol: inst.symbol, name: inst.name, lot: inst.lot, tf, candles,
     analysis: r.analysis ? { ...r.analysis, planLevels: [] } : null, ctx: r.ctx,
     quote: r.quote, regime: r.regime ? publicRegime(r.regime) : null, model: modelInfo(tf), at: Date.now()
   };
 }
-export const getChart = (symbol: string, tf: Timeframe) => viaCache(['chart', symbol, tf], tf === '1d' ? 60 : 5, () => buildChart(symbol, tf));
+export const getChart = (symbol: string, tf: Timeframe) => viaCache([tf === '1d' ? 'chart-daily-10y-v1' : 'chart', symbol, tf], tf === '1d' ? 60 : 5, () => buildChart(symbol, tf));
 export const initialChart = (symbol: string, tf: Timeframe, waitMs = 600) => within(getChart(symbol, tf), waitMs);

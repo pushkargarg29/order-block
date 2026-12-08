@@ -8,6 +8,7 @@ import StockSearch from './StockSearch';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/board', label: 'Liquidity Board' },
+  { href: '/watchlist', label: 'Watchlist' },
   { href: '/plans', label: 'Trade Plans' },
   { href: '/chart', label: 'Order Block Charts' },
   { href: '/xray', label: 'Market X-Ray' },

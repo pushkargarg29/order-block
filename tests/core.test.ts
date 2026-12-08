@@ -78,6 +78,8 @@ test('all supported timeframes have intraday/session and backtest coverage', () 
     assert.ok(HTF_MAP[tf].length > 0);
     assert.ok(BT_HISTORY[tf].days > 0);
   }
+  assert.equal(BT_HISTORY['1d'].days, 3650);
+  assert.equal(BT_HISTORY['1m'].days, 28);
 });
 
 test('intraday buckets align to the NSE session open for added intervals', () => {
