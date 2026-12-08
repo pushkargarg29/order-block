@@ -9,6 +9,7 @@ import LiveBadge from '@/components/LiveBadge';
 import { f2, pct } from '@/components/fmt';
 import { RegimeBar, ModelBadge, ScoreDetails, EnrichmentCoverage, ScanDiagnostics } from '@/components/Context';
 import MarketUniverse3D from '@/components/three/MarketUniverse3D';
+import ScanOverview from '@/components/ScanOverview';
 
 type Key = 'symbol' | 'ltp' | 'changePct' | 'score' | 'rank' | 'er' | 'rsi' | 'rvol' | 'atrPct' | 'dist' | 'rr' | 'oi' | 'htf' | 'pcr';
 const val = (r: ScanRow, k: Key): number | string => {
@@ -45,6 +46,8 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
         <div className="toolbar">{data && <ModelBadge fitted={data.model.fitted} trainedAt={data.model.trainedAt} />}<EnrichmentCoverage enrichment={data?.enrichment} /><LiveBadge at={data?.quoteAt === undefined ? data?.at : data.quoteAt} coverage={data?.quoteCoverage} scanCoverage={data?.scanCoverage} sampleLabel="Quotes sampled" /><ScanDiagnostics data={data} /><TfSwitch value={tf} onChange={setTf} /></div>
       </div>
       <RegimeBar r={data?.regime ?? null} />
+      {data && <ScanOverview data={data} />}
+      {data && <p className="results-note">{rows.length.toLocaleString('en-IN')} of {data.scanned.toLocaleString('en-IN')} analyzed stocks match the current filters.</p>}
       <div className="toolbar" style={{ marginBottom: 16 }}>
         <input className="input" placeholder="Search symbol or company name…" value={q} onChange={e => setQ(e.target.value.toUpperCase().slice(0, 30))} aria-label="Search by symbol or company name" />
         <div className="seg">{(['all', 'bullish', 'bearish', 'neutral'] as const).map(b => <button key={b} className={bias === b ? 'on' : ''} onClick={() => setBias(b)}>{b === 'neutral' ? 'Range-bound' : b[0].toUpperCase() + b.slice(1)}</button>)}</div>
@@ -129,7 +132,7 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
           )) : <p className="muted">No instruments match the selected filters.</p>}
       </div>
       {data && data.rows.length > 0 && <div className="card glass" style={{ padding: 'var(--card-padding)', marginTop: 16 }}><MarketUniverse3D rows={rows} tf={tf} height={440} /></div>}
-      <p className="dim" style={{ fontSize: 13, marginTop: 12 }}>{rows.length} of {data?.scanned ?? 0} stocks shown · Open-interest data is calculated for the top 60 candidates and options walls for the top 25 per scan{data?.failed ? ` · ${data.failed} excluded because of insufficient data` : ''}.</p>
+      <p className="dim" style={{ fontSize: 13, marginTop: 12 }}>Open-interest data is calculated for the top 60 candidates and options walls for the top 25 per scan{data?.failed ? ` · ${data.failed} symbols unavailable because of insufficient data` : ''}.</p>
     </div>
   );
 }

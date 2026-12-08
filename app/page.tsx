@@ -14,7 +14,7 @@ const Icon = ({ d }: { d: string }) => (
 
 const products = [
   { title: 'Liquidity Board', href: '/board', items: ['Ranked bullish and bearish setups, refreshed during market sessions', 'Entry, stop-loss and target levels for each valid order block', 'Range-bound securities and F&O-ban stocks are excluded from ranked lists'] },
-  { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts with five timeframes of context'] },
+  { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts across four timeframes: 5m, 15m, 1h and 1d'] },
   { title: 'Trade Plans', href: '/plans', items: ['Entry, stop loss and TP1–TP3 for every valid setup', 'Exit rules for partial profit-taking and trailing stops', 'Filter plans by direction, score or entry status'] },
   { title: 'Market X-Ray', href: '/xray', items: ['Every active NSE stock-futures symbol in one sortable table', 'Open-interest build-up, higher-timeframe trend and index regime', 'Filter and sort the full market universe'] }
 ];
@@ -37,7 +37,7 @@ const modules = [
 
 const faq = [
   ['Which stocks does Stoclio cover?', 'NSE equities with an active stock-futures contract. The list refreshes automatically from the exchange instrument list to include additions and remove expired or inactive contracts.'],
-  ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), price quotes refresh every five seconds and the full scan is rebuilt approximately once a minute. Outside market hours, the most recent session is displayed.'],
+  ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), intraday scans target a refresh about every 45 seconds and daily scans about every three minutes. Selected list quotes are polled every five seconds; chart quote requests are polled every 15 seconds for intraday charts and every five seconds for daily charts. These are polling and cache targets, not guarantees; check the data-status badge for actual freshness. Outside market hours, the latest available session is shown.'],
   ['How are entry, stop loss and TP1–TP3 set?', 'Entry is set at the order-block edge, with the stop 0.2 ATR beyond the block. TP1, TP2 and TP3 are set at a minimum of 1R, 2R and 3R, respectively, and may align with nearby liquidity, swing levels or options open-interest walls. The plan allocates 50% at TP1, 30% at TP2 and 20% at TP3, moving the stop to entry after TP1. Plans are not shown for range-bound stocks.'],
   ['What does the score mean?', 'The score ranks setups using the model output, market context and distance to the order block. Prior weights are used until a model is fitted, and neither prior nor fitted outputs guarantee calibrated probabilities or future performance.'],
   ['Which timeframes are supported?', '5-minute, 15-minute, 1-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked.'],
@@ -96,7 +96,7 @@ export default async function Home() {
       <ScrollReveal className="container section">
         <span className="pill center-pill"><span className="live-dot" /> NSE market globe · live 15-minute scan</span>
         <h2>One live globe. <span className="grad">The whole market.</span></h2>
-        <p className="sub">Each point represents an active NSE F&amp;O stock. Color shows its directional bias; point size reflects its score. Rotate the globe, inspect a setup, or open its chart.</p>
+        <p className="sub">Each point represents an active NSE F&amp;O stock. Latitude tracks directional score, color shows bias, and point size reflects setup strength. Rotate, filter by direction and timeframe, or open a chart.</p>
         <div className="card glass market-globe-card"><MarketGlobe /></div>
       </ScrollReveal>
 

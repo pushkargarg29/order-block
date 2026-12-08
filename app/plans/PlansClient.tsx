@@ -63,7 +63,7 @@ export default function PlansClient({ initial = null }: { initial?: ScanResult |
       <RegimeBar r={data?.regime ?? null} />
 
       <div className="stats plan-stats">
-        <div className="card stat"><b className="grad">{data ? totals.all : '—'}</b><span className="muted">Valid plans</span></div>
+        <div className="card stat"><b className="grad">{data ? totals.all : '—'}</b><span className="muted">All valid plans</span></div>
         <div className="card stat"><b className="bull">{data ? totals.long : '—'}</b><span className="muted">Long</span></div>
         <div className="card stat"><b className="bear">{data ? totals.short : '—'}</b><span className="muted">Short</span></div>
         <div className="card stat"><b style={{ color: 'var(--sky)' }}>{data ? totals.atEntry : '—'}</b><span className="muted">At/through entry</span></div>
@@ -77,6 +77,8 @@ export default function PlansClient({ initial = null }: { initial?: ScanResult |
         <label className="muted chk"><input type="checkbox" checked={atEntry} onChange={e => setAtEntry(e.target.checked)} />Price at/through entry</label>
         <label className="muted chk"><input type="checkbox" checked={hideBan} onChange={e => setHideBan(e.target.checked)} />Exclude securities under F&amp;O ban</label>
       </div>
+
+      {data && <p className="results-note">{plans.length.toLocaleString('en-IN')} shown of {candidates.length.toLocaleString('en-IN')} valid plans in the {tf.toUpperCase()} scan. Summary figures above describe all valid plans before filters.</p>}
 
       {error && <div className="notice err" style={{ marginBottom: 16 }}>⚠ {error}{data ? ' Showing the last available scan.' : ''}</div>}
 

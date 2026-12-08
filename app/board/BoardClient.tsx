@@ -9,6 +9,7 @@ import TfSwitch from '@/components/TfSwitch';
 import LiveBadge from '@/components/LiveBadge';
 import Distribution from '@/components/Distribution';
 import MarketUniverse3D from '@/components/three/MarketUniverse3D';
+import ScanOverview from '@/components/ScanOverview';
 import { f2, pct } from '@/components/fmt';
 import { RegimeBar, CtxChips, ModelBadge, EnrichmentCoverage, ScanDiagnostics } from '@/components/Context';
 
@@ -42,12 +43,10 @@ export default function BoardClient({ initial = null }: { initial?: ScanResult |
   const router = useRouter();
   const rows = data?.rows ?? [];
   // ranked by score × proximity to the order block; banned stocks never appear in the top lists
-  const pick = (b: 'bullish' | 'bearish') => rows.filter(r => r.bias === b && r.zone && !r.ctx.flags.ban).sort((a, x) => x.rank - a.rank).slice(0, 20);
+  const pick = (b: 'bullish' | 'bearish') => rows.filter(r => r.bias === b && !r.choppy && r.zone && !r.ctx.flags.ban).sort((a, x) => x.rank - a.rank).slice(0, 20);
   const bulls = useMemo(() => pick('bullish'), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const bears = useMemo(() => pick('bearish'), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const live = useLiveQuotes([...bulls, ...bears].map(r => r.symbol));
-  const choppy = rows.filter(r => r.choppy).length;
-
   return (
     <div className="container">
       <div className="page-head">
@@ -58,18 +57,11 @@ export default function BoardClient({ initial = null }: { initial?: ScanResult |
         <div className="toolbar">{data && <ModelBadge fitted={data.model.fitted} trainedAt={data.model.trainedAt} />}<EnrichmentCoverage enrichment={data?.enrichment} /><LiveBadge at={data?.quoteAt === undefined ? data?.at : data.quoteAt} coverage={data?.quoteCoverage} scanCoverage={data?.scanCoverage} sampleLabel="Quotes sampled" /><ScanDiagnostics data={data} /><TfSwitch value={tf} onChange={setTf} /></div>
       </div>
       <RegimeBar r={data?.regime ?? null} />
+      {data && <ScanOverview data={data} />}
 
       {error && <div className="notice err" style={{ marginBottom: 20 }}>⚠ {error}{data ? ' Showing the last available scan.' : ''}</div>}
 
       <div className="card" style={{ padding: 'var(--card-padding)', marginBottom: 20 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16, marginBottom: 10 }}>
-          <span style={{ fontSize: 44, fontWeight: 850, color: 'var(--muted)' }}>{data ? data.scanned : '—'}</span>
-          <div><b style={{ fontSize: 20 }}>NSE F&amp;O stocks scanned</b><div className="muted">for order-block and liquidity setups on {tf.toUpperCase()}</div></div>
-          <span style={{ flex: 1 }} />
-          <span className="pill bullp">{rows.filter(r => r.bias === 'bullish').length} Bullish</span>
-          <span className="pill bearp">{rows.filter(r => r.bias === 'bearish').length} Bearish</span>
-          <span className="pill neutp">{choppy} Range-bound</span>
-        </div>
         <div className="seg" style={{ marginBottom: 12 }} role="tablist" aria-label="Distribution view">
           <button type="button" className={view3d ? 'on' : ''} onClick={() => setView3d(true)} aria-selected={view3d} role="tab">3D universe</button>
           <button type="button" className={!view3d ? 'on' : ''} onClick={() => setView3d(false)} aria-selected={!view3d} role="tab">Dot plot</button>
@@ -77,7 +69,7 @@ export default function BoardClient({ initial = null }: { initial?: ScanResult |
         {loading && !data ? <div className="skeleton" style={{ height: view3d ? 480 : 220 }} />
           : view3d ? <MarketUniverse3D rows={rows} tf={tf} height={480} />
           : <Distribution rows={rows} onPick={s => router.push(`/chart/${encodeURIComponent(s)}?tf=${tf}`)} />}
-        {loading && !data && <p className="dim" style={{ marginTop: 10, fontSize: 13 }}>The first scan of the day downloads historical data for each active NSE F&amp;O stock and may take one to two minutes. Subsequent scans use cached data.</p>}
+        {loading && !data && <p className="dim" style={{ marginTop: 10, fontSize: 13 }}>A cold scan can take longer while market history and context are collected. Scan status and coverage will appear when data is available; cached scans are generally faster.</p>}
       </div>
 
       <div className="board">

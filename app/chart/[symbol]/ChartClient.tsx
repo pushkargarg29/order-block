@@ -92,10 +92,11 @@ export default function ChartClient({ symbol, initialTf, initial = null }: { sym
         </div>
         {d && view3d ? <Chart3D candles={d.candles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={d.candles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
         <div className="legend">
-          <span><i style={{ background: 'rgba(56,189,248,.35)', border: '1px solid #38bdf8' }} />Bullish order block</span>
+          <span><i style={{ background: 'rgba(52,211,153,.35)', border: '1px solid #34d399' }} />Bullish order block</span>
           <span><i style={{ background: 'rgba(248,113,113,.35)', border: '1px solid #f87171' }} />Bearish order block</span>
           <span><i style={{ background: '#fbbf24' }} />Liquidity level or sweep</span>
-          <span><i style={{ background: 'rgba(59,130,246,.2)' }} />Fair value gap</span>
+          <span><i style={{ background: 'rgba(52,211,153,.22)' }} />Bullish fair value gap</span>
+          <span><i style={{ background: 'rgba(251,146,60,.22)' }} />Bearish fair value gap</span>
           <span><i style={{ background: '#f87171' }} />Call open-interest wall</span><span><i style={{ background: '#34d399' }} />Put open-interest wall</span><span><i style={{ background: '#a78bfa' }} />Maximum pain</span>
           <span className="dim">Scroll to zoom · drag to pan · double-click to reset</span>
         </div>
