@@ -1181,6 +1181,8 @@ input[type="checkbox"],input[type="radio"]{accent-color:#d4d4d8}
 .stoclio-ai-header h2{font-size:16px;letter-spacing:-.02em}
 .stoclio-ai-header p{margin-top:3px;color:var(--dim);font-size:11px}
 .stoclio-ai-close{display:grid;width:36px;height:36px;margin-left:auto;place-items:center;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);font-size:23px}
+.stoclio-ai-new{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+.stoclio-ai-new:hover{border-color:var(--sky);color:var(--text)}
 .stoclio-ai-controls{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .stoclio-ai-controls label{display:grid;gap:5px;min-width:0;color:var(--dim);font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
 .stoclio-ai-controls input,.stoclio-ai-controls select,.stoclio-ai-form input{width:100%;min-width:0;height:40px;padding:0 11px;border:1px solid var(--line2);border-radius:10px;background:#09090a;color:var(--text);font:inherit;font-size:13px;letter-spacing:normal;text-transform:none}

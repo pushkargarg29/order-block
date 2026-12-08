@@ -4,6 +4,35 @@ import { availabilityLabel, coverageLabel, scanErrorMessage } from '../lib/scan-
 import { answerStoclioAI, type InsightSnapshot } from '../lib/stoclio-ai';
 import { addWatchlistSymbol, MAX_WATCHLIST_SIZE, normalizeWatchlist, removeWatchlistSymbol } from '../lib/watchlist';
 
+function insightSnapshot(): InsightSnapshot {
+  const timestamp = Date.parse('2026-12-08T10:00:00+05:30');
+  return {
+    symbol: 'RELIANCE',
+    tf: '15m',
+    candles: [{ t: timestamp, o: 100, h: 103, l: 99, c: 102, v: 1500 }],
+    analysis: {
+      last: 102, atr: 2, rsi: 61, ema20: 101, ema50: 99, vwap: 100, er: 0.6, rvol: 1.4,
+      bias: 'bullish', score: 72, pModel: 0.61, choppy: false, support: 98, resistance: 110,
+      liquidityLevel: 108, activeZone: null,
+      plan: {
+        side: 'bull', entry: 102, sl: 98, target: 110, rr: 2, risk: 4, riskPct: 3.92,
+        tps: [{ price: 106, r: 1, source: 'Structure' }], trigger: 'at-entry', distPct: 0,
+        invalidation: 98, validity: '3 bars', exitRules: []
+      },
+      liquidity: [{ side: 'buy', price: 108, count: 3, t: timestamp }],
+      sweeps: [{ side: 'sell', price: 97, t: timestamp }],
+      events: [{ kind: 'BOS', dir: 'bull', level: 101, t: timestamp, pivotT: timestamp - 900000 }],
+      fvgs: [{ side: 'bull', top: 104, bottom: 103, t: timestamp, filled: false }],
+      zones: []
+    },
+    ctx: {
+      adjustments: [], flags: { ban: false, earnings: null }, oi: null, htf: null, regime: null, walls: null
+    },
+    quote: null,
+    model: { fitted: false }
+  };
+}
+
 test('coverage diagnostics distinguish missing data from zero coverage', () => {
   assert.equal(coverageLabel(undefined), 'Not reported');
   assert.equal(coverageLabel(Number.NaN), 'Not reported');
@@ -27,15 +56,7 @@ test('scan timeouts use a clear fallback message instead of raw abort text', () 
 });
 
 test('Stoclio AI explains only grounded setup data and labels scores responsibly', () => {
-  const snapshot: InsightSnapshot = {
-    symbol: 'RELIANCE',
-    tf: '15m',
-    candles: [{ t: Date.parse('2026-12-08T10:00:00+05:30') }],
-    analysis: { bias: 'bullish', score: 72, pModel: 0.61, activeZone: null, plan: null, choppy: false },
-    ctx: { adjustments: [], flags: { ban: false, earnings: null } },
-    quote: null,
-    model: { fitted: false }
-  };
+  const snapshot = insightSnapshot();
   const answer = answerStoclioAI('Why this score and show data freshness?', snapshot);
   assert.match(answer, /RELIANCE · 15M/);
   assert.match(answer, /score 72\/100/);
@@ -45,10 +66,31 @@ test('Stoclio AI explains only grounded setup data and labels scores responsibly
   assert.match(answer, /No active order block/);
 });
 
+test('Stoclio AI answers technical and level questions from measured snapshot values', () => {
+  const snapshot = insightSnapshot();
+  const technicals = answerStoclioAI('Explain RSI, EMA and VWAP', snapshot);
+  assert.match(technicals, /RSI\(14\): 61\.0/);
+  assert.match(technicals, /EMA20 is above EMA50/);
+  assert.match(technicals, /Session VWAP: 100\.00/);
+  const levels = answerStoclioAI('Show support, resistance and risk levels', snapshot);
+  assert.match(levels, /Support: 98\.00 · resistance: 110\.00/);
+  assert.match(levels, /entry 102\.00 · stop 98\.00/);
+  assert.match(levels, /TP1 106\.00 \(1\.00R, Structure\)/);
+});
+
+test('Stoclio AI explains structure and reports missing market enrichment explicitly', () => {
+  const answer = answerStoclioAI('Explain structure, liquidity, OI and options context', insightSnapshot());
+  assert.match(answer, /Latest structure event: BOS bullish/);
+  assert.match(answer, /Latest liquidity sweep: sell-side/);
+  assert.match(answer, /Unfilled fair-value gaps/);
+  assert.match(answer, /Futures open-interest context is unavailable/);
+  assert.match(answer, /Option-chain walls and statistics are unavailable/);
+});
+
 test('Stoclio AI answers general platform questions without symbol data', () => {
-  assert.match(answerStoclioAI('How are scores calculated?'), /score is a ranking/);
+  assert.match(answerStoclioAI('How are scores calculated?'), /score is a relative ranking/);
   assert.match(answerStoclioAI('Which timeframes are supported?'), /1M, 5M, 15M, 30M, 1H, 4H, 1D/);
-  assert.match(answerStoclioAI('What is Stoclio?'), /enter an active F&O symbol/);
+  assert.match(answerStoclioAI('What is Stoclio?'), /enter an active F&O symbol/i);
 });
 
 test('watchlist only retains unique active symbols and applies the item limit', () => {

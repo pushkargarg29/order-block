@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
-import { isTimeframe, TIMEFRAMES } from '@/lib/types';
-import { useTimeframe } from './TimeframeProvider';
+import { isTimeframe, TIMEFRAMES, type Timeframe } from '@/lib/types';
 
 type Message = { role: 'assistant' | 'user'; text: string };
 type StockChoice = { symbol: string; name: string };
@@ -10,11 +9,11 @@ const welcome: Message = {
   role: 'assistant',
   text: 'I can explain Stoclio’s analysis, score, levels, and data time. Enter an active F&O symbol or ask how Stoclio works.'
 };
-const suggestions = ['Explain setup', 'Why this score?', 'Show levels', 'How is scoring done?'];
+const suggestions = ['Explain setup', 'Technical indicators', 'Key levels', 'OI & market context'];
 
 export default function StoclioAI() {
   const pathname = usePathname();
-  const [timeframe, setTimeframe] = useTimeframe();
+  const [timeframe, setTimeframe] = useState<Timeframe>('15m');
   const [open, setOpen] = useState(false);
   const [symbol, setSymbol] = useState('');
   const [question, setQuestion] = useState('');
@@ -111,7 +110,8 @@ export default function StoclioAI() {
         <section className="stoclio-ai-panel" role="dialog" aria-modal="false" aria-labelledby="stoclio-ai-title">
           <header className="stoclio-ai-header">
             <div className="stoclio-ai-mark" aria-hidden="true">✦</div>
-            <div><h2 id="stoclio-ai-title">Stoclio AI</h2><p>In-house market insights</p></div>
+            <div><h2 id="stoclio-ai-title">Stoclio AI</h2><p>Evidence-grounded market insights</p></div>
+            <button type="button" className="stoclio-ai-new" onClick={() => { setMessages([welcome]); setQuestion(''); setError(''); }} aria-label="Start a new conversation">New chat</button>
             <button type="button" className="stoclio-ai-close" onClick={() => setOpen(false)} aria-label="Close Stoclio AI">×</button>
           </header>
           <div className="stoclio-ai-controls">
@@ -181,7 +181,7 @@ export default function StoclioAI() {
             <input id="stoclio-ai-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask about this setup…" maxLength={500} disabled={busy} />
             <button type="submit" disabled={busy || !question.trim()} aria-label="Send question">↑</button>
           </form>
-          <p className="stoclio-ai-disclaimer">Analysis only—not a recommendation. Uses Stoclio data; no external AI service.</p>
+          <p className="stoclio-ai-disclaimer">Specialized Stoclio analysis—not a general-purpose AI or trade recommendation. Uses available Stoclio data; no external AI service.</p>
         </section>
       )}
       <button type="button" className={`stoclio-ai-launcher${open ? ' open' : ''}`} onClick={() => setOpen(value => !value)} aria-label={open ? 'Close Stoclio AI assistant' : 'Open Stoclio AI assistant'} aria-expanded={open}>
