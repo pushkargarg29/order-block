@@ -2,15 +2,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { isTimeframe, TIMEFRAMES, type Timeframe } from '@/lib/types';
-import { isMarketScanQuestion } from '@/lib/stoclio-ai';
+import { marketScanIntent } from '@/lib/stoclio-ai';
 
 type Message = { role: 'assistant' | 'user'; text: string };
-type StockChoice = { symbol: string; name: string; hasFno: boolean };
+type StockChoice = { symbol: string; name: string };
 const welcome: Message = {
   role: 'assistant',
-  text: 'Search active NSE stocks, including F&O symbols. Ask for a symbol analysis or request top-ranked F&O setups across the market.'
+  text: 'Search an active NSE F&O stock for its setup and daily data, or ask for top gainers, losers, or ranked setups across the F&O market.'
 };
-const suggestions = ['Explain setup', 'Technical indicators', 'Key levels', 'OI & market context'];
+const suggestions = ['Top 5 gainers', 'Top 5 losers', 'Explain setup', 'Daily info', 'Key levels', 'OI & market context'];
 
 export default function StoclioAI() {
   const pathname = usePathname();
@@ -57,7 +57,7 @@ export default function StoclioAI() {
           if (!stock || typeof stock !== 'object') return [];
           const item = stock as Record<string, unknown>;
           return typeof item.symbol === 'string' && typeof item.name === 'string'
-            ? [{ symbol: item.symbol, name: item.name, hasFno: item.hasFno === true } satisfies StockChoice]
+            ? [{ symbol: item.symbol, name: item.name } satisfies StockChoice]
             : [];
         });
       })
@@ -82,7 +82,10 @@ export default function StoclioAI() {
     setMessages(previous => [...previous, { role: 'user', text: prompt }]);
     setQuestion('');
     setError('');
-    setBusyLabel(isMarketScanQuestion(prompt) ? 'Scanning and ranking NSE F&O setups…' : 'Reviewing Stoclio data…');
+    const scanIntent = marketScanIntent(prompt);
+    setBusyLabel(scanIntent?.kind === 'gainers' || scanIntent?.kind === 'losers'
+      ? 'Checking latest NSE F&O quotes…'
+      : scanIntent?.kind === 'setups' ? 'Scanning and ranking NSE F&O setups…' : 'Reviewing Stoclio data…');
     setBusy(true);
     try {
       const response = await fetch('/api/assistant', {
@@ -103,12 +106,12 @@ export default function StoclioAI() {
   const analyzeSymbol = (value = symbol) => {
     const query = value.trim().toUpperCase();
     const exact = universe?.find(stock => stock.symbol === query);
-    const selected = exact?.symbol ?? symbolMatches[0]?.symbol ?? query.replace(/[^A-Z0-9&-]/g, '').slice(0, 20);
-    if (!selected || (/\s/.test(query) && !exact && !symbolMatches.length)) {
-      setError('Choose an active NSE stock from the search suggestions.');
+    const selected = exact?.symbol ?? symbolMatches[0]?.symbol ?? '';
+    if (!selected) {
+      setError(universe ? 'Choose a stock from the active NSE F&O search results.' : 'Wait for the active NSE F&O stock list to load, then choose a result.');
       return;
     }
-    if (!selected || busy) return;
+    if (busy) return;
     setSymbol(selected);
     setSymbolFocused(false);
     void ask('Explain setup', selected);
@@ -144,29 +147,29 @@ export default function StoclioAI() {
                     }
                     if (event.key === 'Escape') setSymbolFocused(false);
                   }}
-                  placeholder="Search NSE stock or symbol…"
+                  placeholder="Search active F&O stock…"
                   maxLength={40}
                   autoComplete="off"
                   role="combobox"
                   aria-autocomplete="list"
                   aria-expanded={symbolFocused && !!symbol.trim()}
                   aria-controls="stoclio-ai-symbol-options"
-                  aria-label="Search active NSE stocks and F&O symbols"
+                  aria-label="Search active NSE F&O stocks"
                   disabled={busy}
                 />
                 <button type="button" className="stoclio-ai-analyze" onClick={() => analyzeSymbol()} disabled={busy || !symbol.trim()}>Analyze</button>
               </div>
               {symbolFocused && !!symbol.trim() && (
                 <ul className="stoclio-ai-symbol-options" id="stoclio-ai-symbol-options" role="listbox">
-                  {symbolsLoading && <li className="stoclio-ai-symbol-empty" role="status">Loading active NSE stocks…</li>}
+                  {symbolsLoading && <li className="stoclio-ai-symbol-empty" role="status">Loading active NSE F&O stocks…</li>}
                   {!symbolsLoading && symbolMatches.map(stock => (
                     <li key={stock.symbol} role="option" aria-selected={false}>
                       <button type="button" onPointerDown={event => event.preventDefault()} onClick={() => selectSuggestion(stock)}>
-                        <b>{stock.symbol}</b><span>{stock.name}</span><small>{stock.hasFno ? 'F&O' : 'NSE'}</small>
+                        <b>{stock.symbol}</b><span>{stock.name}</span><small>F&O</small>
                       </button>
                     </li>
                   ))}
-                  {!symbolsLoading && universe && !symbolMatches.length && <li className="stoclio-ai-symbol-empty">No active NSE stock matches. Press Enter to analyze the symbol.</li>}
+                  {!symbolsLoading && universe && !symbolMatches.length && <li className="stoclio-ai-symbol-empty">No active NSE F&O stock matches your search.</li>}
                   {!symbolsLoading && !universe && symbolListError && <li className="stoclio-ai-symbol-empty">{symbolListError}</li>}
                 </ul>
               )}
@@ -178,7 +181,7 @@ export default function StoclioAI() {
               </select>
             </label>
           </div>
-          {symbolListError && !universe && <p className="stoclio-ai-symbol-hint" role="status">Suggestions unavailable; you can still enter a symbol and analyze it.</p>}
+          {symbolListError && !universe && <p className="stoclio-ai-symbol-hint" role="status">Could not load active F&amp;O stocks: {symbolListError}</p>}
           <div className="stoclio-ai-messages" ref={feed} aria-live="polite">
             {messages.map((message, index) => (
               <p key={`${index}-${message.role}`} className={`stoclio-ai-message ${message.role}`}>{message.text}</p>

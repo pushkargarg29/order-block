@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { waitUntil } from '@vercel/functions';
 import type { Analysis, Candle, ScanResult, ScanRow, Timeframe } from './types';
 import { scan } from './scanner';
-import { findNseSymbol, findSymbol } from './instruments';
+import { findSymbol } from './instruments';
 import { analyzeSymbol } from './pipeline';
 import { getCandles, getDailyHistory } from './upstox';
 import { publicRegime } from './context';
@@ -56,7 +56,7 @@ export const initialTop = (tf: Timeframe = '15m', waitMs = 450) => within(getTop
 // ---------- per-symbol chart ----------
 export type ChartPayload = Awaited<ReturnType<typeof buildChart>>;
 async function buildChart(symbol: string, tf: Timeframe) {
-  const inst = await findNseSymbol(symbol);
+  const inst = await findSymbol(symbol);
   if (!inst) return null;
   const [r, dailyHistory] = await Promise.all([
     analyzeSymbol(inst, tf),
@@ -71,5 +71,5 @@ async function buildChart(symbol: string, tf: Timeframe) {
     quote: r.quote, regime: r.regime ? publicRegime(r.regime) : null, model: modelInfo(tf), at: Date.now()
   };
 }
-export const getChart = (symbol: string, tf: Timeframe) => viaCache([tf === '1d' ? 'chart-daily-10y-nse-v2' : 'chart-nse-v1', symbol, tf], tf === '1d' ? 60 : 5, () => buildChart(symbol, tf));
+export const getChart = (symbol: string, tf: Timeframe) => viaCache([tf === '1d' ? 'chart-daily-10y-fno-v3' : 'chart-fno-v2', symbol, tf], tf === '1d' ? 60 : 5, () => buildChart(symbol, tf));
 export const initialChart = (symbol: string, tf: Timeframe, waitMs = 600) => within(getChart(symbol, tf), waitMs);

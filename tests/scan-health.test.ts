@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { availabilityLabel, coverageLabel, scanErrorMessage } from '../lib/scan-health';
-import { answerStoclioAI, isMarketScanQuestion, type InsightSnapshot } from '../lib/stoclio-ai';
+import { answerMarketMovers, answerStoclioAI, isMarketScanQuestion, marketScanIntent, type InsightSnapshot } from '../lib/stoclio-ai';
 import type { ScanRow } from '../lib/types';
 import { addWatchlistSymbol, MAX_WATCHLIST_SIZE, normalizeWatchlist, removeWatchlistSymbol } from '../lib/watchlist';
 
@@ -29,14 +29,17 @@ function insightSnapshot(): InsightSnapshot {
     ctx: {
       adjustments: [], flags: { ban: false, earnings: null }, oi: null, htf: null, regime: null, walls: null
     },
-    quote: null,
+    quote: {
+      ltp: 102, change: 2, changePct: 2, open: 100, high: 104, low: 99,
+      prevClose: 100, volume: 1500, oi: 0, receivedAt: timestamp
+    },
     model: { fitted: false }
   };
 }
 
-function scanRow(symbol: string, bias: ScanRow['bias'], rank: number, options: { choppy?: boolean; banned?: boolean } = {}): ScanRow {
+function scanRow(symbol: string, bias: ScanRow['bias'], rank: number, options: { choppy?: boolean; banned?: boolean; changePct?: number | null } = {}): ScanRow {
   return {
-    symbol, name: symbol, ltp: 1200, changePct: 0.8, bias, score: rank - 5, pModel: null,
+    symbol, name: symbol, ltp: 1200, changePct: options.changePct === undefined ? 0.8 : options.changePct, bias, score: rank - 5, pModel: null,
     rank, signed: rank, choppy: options.choppy ?? false, er: 0.5, rsi: 55, rvol: 1.2, atrPct: 1.5,
     zone: { top: 1190, bottom: 1180, distATR: 0.4, strength: 70 }, support: 1170, resistance: 1250,
     liquidity: 1240, plan: null, lastEvent: null, sweep: null,
@@ -87,6 +90,11 @@ test('Stoclio AI answers technical and level questions from measured snapshot va
   assert.match(levels, /Support: 98\.00 · resistance: 110\.00/);
   assert.match(levels, /entry 102\.00 · stop 98\.00/);
   assert.match(levels, /TP1 106\.00 \(1\.00R, Structure\)/);
+  const daily = answerStoclioAI('Show plan and daily info', snapshot);
+  assert.match(daily, /Daily snapshot/);
+  assert.match(daily, /change \+2\.00 \(\+2\.00%\) vs previous close 100\.00/);
+  assert.match(daily, /Open 100\.00 · high 104\.00 · low 99\.00 · volume 1,500/);
+  assert.match(daily, /Analytical levels only/);
 });
 
 test('Stoclio AI explains structure and reports missing market enrichment explicitly', () => {
@@ -102,6 +110,8 @@ test('Stoclio AI recognizes top-stock requests and returns ranked qualifying F&O
   assert.equal(isMarketScanQuestion('top 5 stocks'), true);
   assert.equal(isMarketScanQuestion('show top bullish stocks'), true);
   assert.equal(isMarketScanQuestion('why is this the top setup?'), false);
+  assert.equal(marketScanIntent('top 5 gainer stock')?.kind, 'gainers');
+  assert.equal(marketScanIntent('top 5 loser stocks')?.kind, 'losers');
   const scan = {
     tf: '5m' as const, at: Date.parse('2026-12-08T10:00:00+05:30'), total: 4, scanned: 4,
     rows: [
@@ -116,6 +126,36 @@ test('Stoclio AI recognizes top-stock requests and returns ranked qualifying F&O
   assert.match(answer, /1\. BULLONE · bullish · rank 92/);
   assert.match(answer, /2\. BEARONE · bearish · rank 89/);
   assert.doesNotMatch(answer, /CHOPPY|BANNED/);
+});
+
+test('Stoclio AI sorts daily movers from quoted F&O stock changes, not setup rank', () => {
+  const timestamp = Date.parse('2026-12-08T10:00:00+05:30');
+  const stocks = [
+    { symbol: 'SETUPRANK1', ltp: 1200, changePct: 1.2, receivedAt: timestamp },
+    { symbol: 'GAINER', ltp: 50, changePct: 5.4, receivedAt: timestamp },
+    { symbol: 'LOSER', ltp: 80, changePct: -3.1, receivedAt: timestamp }
+  ];
+  assert.match(answerMarketMovers('top 2 gainers', stocks, 218), /1\. GAINER · \+5\.40%/);
+  assert.match(answerMarketMovers('top 2 losers', stocks, 218), /1\. LOSER · -3\.10%/);
+
+  const scan = {
+    tf: '15m' as const, at: timestamp, quoteAt: timestamp,
+    quoteCoverage: 0.75, total: 4, scanned: 4,
+    rows: [
+      scanRow('SETUPRANK1', 'bullish', 99, { changePct: 1.2 }),
+      scanRow('GAINER', 'bearish', 10, { changePct: 5.4, choppy: true }),
+      scanRow('LOSER', 'bullish', 90, { changePct: -3.1 }),
+      scanRow('NOQUOTE', 'neutral', 40, { changePct: null })
+    ]
+  };
+  const gainers = answerStoclioAI('top 5 gainer stocks', undefined, scan);
+  assert.match(gainers, /Top 5 NSE F&O gainers · daily change · quotes 3\/4/);
+  assert.match(gainers, /1\. GAINER · \+5\.40%/);
+  assert.match(gainers, /2\. SETUPRANK1 · \+1\.20%/);
+  assert.doesNotMatch(gainers, /NOQUOTE/);
+  const losers = answerStoclioAI('top 5 loser stock', undefined, scan);
+  assert.match(losers, /Top 5 NSE F&O losers/);
+  assert.match(losers, /1\. LOSER · -3\.10%/);
 });
 
 test('Stoclio AI answers general platform questions without symbol data', () => {

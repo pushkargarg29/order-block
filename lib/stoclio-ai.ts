@@ -33,13 +33,27 @@ const matches = (question: string, terms: RegExp) => terms.test(question.toLower
 const price = (value: number) => value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (value: number, digits = 2) => `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
 const direction = (value: number) => value > 0 ? 'above' : value < 0 ? 'below' : 'at';
-export const isMarketScanQuestion = (question: string) =>
-  matches(question, /\b(top|best|strongest|leading|ranked|ranking)\b/) &&
-  matches(question, /\b(stocks?|shares?|equities|setups|scrips?)\b/);
+type MarketScanIntent = { kind: 'gainers' | 'losers' | 'setups'; side: 'bullish' | 'bearish' | null; limit: number };
+export function marketScanIntent(question: string): MarketScanIntent | null {
+  const limit = Math.max(1, Math.min(10, Number(question.match(/\btop\s+(\d{1,2})\b/i)?.[1] ?? 5)));
+  if (matches(question, /\b(gainers?|gaining|advancers?|rising|top performers?)\b/)) return { kind: 'gainers', side: null, limit };
+  if (matches(question, /\b(losers?|losing|decliners?|falling|top laggards?)\b/)) return { kind: 'losers', side: null, limit };
+  if (matches(question, /\b(top|best|strongest|leading|ranked|ranking)\b/) &&
+    matches(question, /\b(stocks?|shares?|equities|setups|scrips?)\b/)) {
+    const side = matches(question, /\b(bullish|bull|long)\b/) ? 'bullish'
+      : matches(question, /\b(bearish|bear|short)\b/) ? 'bearish' : null;
+    return { kind: 'setups', side, limit };
+  }
+  return null;
+}
+export const isMarketScanQuestion = (question: string) => marketScanIntent(question) != null;
 
 function generalAnswer(question: string): string {
   if (isMarketScanQuestion(question)) {
-    return 'I can rank qualifying setups across the active NSE F&O universe. Choose a timeframe and ask for the top stocks; results use Stoclio’s current scan and may take longer on a cold refresh.';
+    return 'I can show daily gainers/losers or rank qualifying setups across active NSE F&O stocks. Choose a timeframe and ask for “top 5 gainers”, “top 5 losers”, or “top 5 setups”.';
+  }
+  if (matches(question, /\b(daily|today|day change|day high|day low|day volume)\b/)) {
+    return 'Choose an active NSE F&O symbol to see its latest daily price, change, open, high, low, volume, quote time, and selected-timeframe setup.';
   }
   if (matches(question, /\b(score|scores|scoring|rank|model|probability)\b/)) {
     return 'Stoclio combines price structure, directional bias, order-block proximity, and available market context to rank setups. The 0–100 score is a relative ranking, not a probability or a forecast. A model estimate is shown separately and is not guaranteed to be calibrated.';
@@ -53,11 +67,29 @@ function generalAnswer(question: string): string {
   return 'I’m Stoclio’s market-analysis assistant. Enter an active F&O symbol to explore its setup, technical indicators, support and resistance, market structure, multi-timeframe alignment, derivatives context, and data freshness. I explain Stoclio data; I do not provide personalized trade recommendations.';
 }
 
-function marketScanAnswer(question: string, scan: Pick<ScanResult, 'tf' | 'at' | 'total' | 'scanned' | 'rows'>): string {
-  const side = matches(question, /\b(bullish|bull|long)\b/) ? 'bullish'
-    : matches(question, /\b(bearish|bear|short)\b/) ? 'bearish' : null;
-  const requested = Number(question.match(/\btop\s+(\d{1,2})\b/i)?.[1] ?? 5);
-  const limit = Math.max(1, Math.min(10, requested));
+function marketScanAnswer(question: string, scan: Pick<ScanResult, 'tf' | 'at' | 'total' | 'scanned' | 'quoteAt' | 'quoteCoverage' | 'rows'>): string {
+  const intent = marketScanIntent(question);
+  if (!intent) return generalAnswer(question);
+  const quoteRows = scan.rows.filter(row => row.changePct != null && Number.isFinite(row.changePct));
+  const quoteCoverage = scan.quoteCoverage == null ? `${quoteRows.length}/${scan.total}` : `${Math.round(scan.quoteCoverage * scan.total)}/${scan.total}`;
+  if (intent.kind !== 'setups') {
+    const sorted = [...quoteRows].sort((a, b) => intent.kind === 'gainers'
+      ? (b.changePct ?? -Infinity) - (a.changePct ?? -Infinity)
+      : (a.changePct ?? Infinity) - (b.changePct ?? Infinity));
+    const movers = sorted.slice(0, intent.limit);
+    const label = intent.kind === 'gainers' ? 'gainers' : 'losers';
+    const sampledAt = scan.quoteAt ?? scan.at;
+    const heading = `Top ${intent.limit} NSE F&O ${label} · daily change · quotes ${quoteCoverage} · ${fmtIST(sampledAt, true)} IST`;
+    if (!movers.length) return `${heading}\nDaily quote changes are unavailable in this scan. Try again after quote data refreshes.`;
+    return [
+      heading,
+      ...movers.map((row, index) => `${index + 1}. ${row.symbol} · ${signed(row.changePct ?? 0)}% · ₹${price(row.ltp)}`),
+      `${scan.scanned}/${scan.total} F&O stocks were scanned. Daily movers use the latest available quote versus the previous close; after market close, these reflect the last session.`
+    ].join('\n');
+  }
+
+  const side = intent.side;
+  const limit = intent.limit;
   const rows = scan.rows.filter(row =>
     !row.choppy && row.zone && !row.ctx.flags.ban && row.bias !== 'neutral' && (!side || row.bias === side)
   ).slice(0, limit);
@@ -72,6 +104,28 @@ function marketScanAnswer(question: string, scan: Pick<ScanResult, 'tf' | 'at' |
     return `${index + 1}. ${row.symbol} · ${row.bias} · rank ${row.rank} · score ${row.score}/100 · ₹${price(row.ltp)}${zone}`;
   });
   return [heading, ...list, 'Ranked by Stoclio setup score and order-block proximity. Ranking is not a forecast or personalized recommendation.'].join('\n');
+}
+
+export function answerMarketMovers(
+  question: string,
+  stocks: { symbol: string; ltp: number; changePct: number; receivedAt: number }[],
+  total: number
+): string {
+  const intent = marketScanIntent(question);
+  if (!intent || intent.kind === 'setups') return generalAnswer(question);
+  const ordered = [...stocks].filter(stock => Number.isFinite(stock.changePct))
+    .sort((a, b) => intent.kind === 'gainers' ? b.changePct - a.changePct : a.changePct - b.changePct);
+  const movers = ordered.slice(0, intent.limit);
+  const sampledAt = stocks.reduce<number | null>((oldest, stock) =>
+    oldest == null ? stock.receivedAt : Math.min(oldest, stock.receivedAt), null);
+  const label = intent.kind === 'gainers' ? 'gainers' : 'losers';
+  const heading = `Top ${intent.limit} NSE F&O ${label} · daily change · quotes ${ordered.length}/${total}${sampledAt ? ` · ${fmtIST(sampledAt, true)} IST` : ''}`;
+  if (!movers.length) return `${heading}\nDaily quote changes are unavailable. Try again after quote data refreshes.`;
+  return [
+    heading,
+    ...movers.map((row, index) => `${index + 1}. ${row.symbol} · ${signed(row.changePct)}% · ₹${price(row.ltp)}`),
+    `Daily movers use the latest available quote versus the previous close; after market close, these reflect the last session.`
+  ].join('\n');
 }
 
 function setupSection(snapshot: InsightSnapshot, analysis: InsightAnalysis): string[] {
@@ -196,10 +250,24 @@ function freshnessSection(snapshot: InsightSnapshot): string[] {
   return lines;
 }
 
+function dailySection(snapshot: InsightSnapshot): string[] {
+  const quote = snapshot.quote;
+  if (!quote) {
+    const candle = snapshot.tf === '1d' ? snapshot.candles.at(-1) : null;
+    if (!candle) return ['Daily quote data is unavailable for this snapshot; daily open, high, low, and change cannot be confirmed.'];
+    return [`Latest available daily candle (${fmtIST(candle.t, true)} IST): open ${price(candle.o)} · high ${price(candle.h)} · low ${price(candle.l)} · close ${price(candle.c)} · volume ${candle.v.toLocaleString('en-IN')}. No live quote is available.`];
+  }
+  return [
+    `Daily snapshot · latest quote ${fmtIST(quote.receivedAt, true)} IST.`,
+    `Price ${price(quote.ltp)} · change ${signed(quote.change)} (${signed(quote.changePct)}%) vs previous close ${price(quote.prevClose)}.`,
+    `Open ${price(quote.open)} · high ${price(quote.high)} · low ${price(quote.low)} · volume ${quote.volume.toLocaleString('en-IN')}.`
+  ];
+}
+
 export function answerStoclioAI(
   question: string,
   snapshot?: InsightSnapshot | null,
-  scan?: Pick<ScanResult, 'tf' | 'at' | 'total' | 'scanned' | 'rows'> | null
+  scan?: Pick<ScanResult, 'tf' | 'at' | 'total' | 'scanned' | 'quoteAt' | 'quoteCoverage' | 'rows'> | null
 ): string {
   if (scan && isMarketScanQuestion(question)) return marketScanAnswer(question, scan);
   if (!snapshot) return generalAnswer(question);
@@ -213,8 +281,9 @@ export function answerStoclioAI(
   const asksStructure = matches(question, /\b(structure|bos|choch|sweep|liquidity|fvg|gap)\b/);
   const asksContext = matches(question, /\b(context|higher.timeframe|multi.timeframe|confluence|oi|open interest|option|pcr|wall|vix|regime|ban|result|earnings)\b/);
   const asksFreshness = matches(question, /\b(data|fresh|time|history|coverage|candle|quote|latest)\b/);
+  const asksDaily = matches(question, /\b(daily|today|day change|day high|day low|day volume|previous close|prev close)\b/);
   const asksAdvice = matches(question, /\b(buy|sell|recommend|advice|should i|enter now|trade now)\b/);
-  const asksAnything = asksSetup || asksTechnicals || asksLevels || asksStructure || asksContext || asksFreshness;
+  const asksAnything = asksSetup || asksTechnicals || asksLevels || asksStructure || asksContext || asksFreshness || asksDaily;
   const sections: string[][] = [];
   if (asksSetup || !asksAnything) sections.push(setupSection(snapshot, analysis));
   if (asksTechnicals) sections.push(technicalSection(analysis));
@@ -222,6 +291,7 @@ export function answerStoclioAI(
   if (asksStructure) sections.push(structureSection(analysis));
   if (asksContext) sections.push(contextSection(snapshot.ctx));
   if (asksFreshness) sections.push(freshnessSection(snapshot));
+  if (asksDaily) sections.push(dailySection(snapshot));
   if (asksAdvice) sections.push(['I can explain Stoclio’s data and analytical levels, but cannot recommend whether you should buy or sell. Verify data freshness and apply your own risk limits.']);
   return [`${snapshot.symbol} · ${snapshot.tf.toUpperCase()}`, ...sections.flat()].join('\n');
 }
