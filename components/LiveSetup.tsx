@@ -8,12 +8,13 @@ import { f2, pct } from './fmt';
 import { isMarketOpen } from '@/lib/time';
 import { useTimeframe } from './TimeframeProvider';
 import type { Timeframe } from '@/lib/types';
+import TfSwitch from './TfSwitch';
 
 export type Top = { tf: Timeframe; row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
 
 /** Homepage hero: the current #1 ranked setup and its chart, delivered in a single edge-cached request. */
 export default function LiveSetup({ initial = null }: { initial?: Top | null }) {
-  const [tf, , hydrated] = useTimeframe();
+  const [tf, setTf, hydrated] = useTimeframe();
   const [d, setD] = useState<Top | null>(initial);
   const [err, setErr] = useState(false);
 
@@ -50,6 +51,10 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
 
   return (
     <>
+      <div className="hero-setup-toolbar">
+        <span>TIMEFRAME</span>
+        <TfSwitch value={tf} onChange={setTf} />
+      </div>
       <div className="setup-head">
         {row ? (
           <>
@@ -66,7 +71,15 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
             walls={null} showWalls={false} initialCount={60} interactive={false} height={300} compact />
         </Link>
       ) : state === 'loading' ? <div className="skeleton" style={{ height: 300 }} />
-        : <div className="notice" style={{ minHeight: 120 }}>{state === 'empty' ? 'No qualifying order-block setup is currently available. Review the complete Liquidity Board.' : state === 'ready' ? 'Setup metrics are available; chart candles are temporarily unavailable.' : 'Live market data is temporarily unavailable. Please retry shortly.'}</div>}
+        : <Link className="hero-preview-fallback" href={row ? `/chart/${encodeURIComponent(row.symbol)}?tf=${tf}` : `/board?tf=${tf}`}>
+          <span className="hero-preview-icon" aria-hidden="true">↗</span>
+          <span className="hero-preview-copy">
+            <small>{row ? 'SETUP SELECTED' : state === 'empty' ? 'MARKET SCAN' : 'MARKET WORKSPACE'}</small>
+            <b>{row ? `Explore ${row.symbol}` : state === 'empty' ? 'Review all ranked setups' : 'Explore the market'}</b>
+            <span>{row ? 'Open the full chart and analysis.' : 'Browse ranked NSE setups and market context.'}</span>
+          </span>
+          <span className="hero-preview-arrow" aria-hidden="true">→</span>
+        </Link>}
       {row && (
         <div className="kv kv-3" style={{ marginTop: 14 }}>
           <div><small>Order block</small><b className={bull ? 'bull' : 'bear'}>{row.zone ? `${f2(row.zone.bottom)}–${f2(row.zone.top)}` : '—'}</b></div>

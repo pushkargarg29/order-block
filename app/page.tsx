@@ -8,10 +8,6 @@ import ScrollReveal from '@/components/ScrollReveal';
 import { initialScan, initialTop } from '@/lib/snapshot';
 
 const Check = () => <i aria-hidden="true">✓</i>;
-const Icon = ({ d }: { d: string }) => (
-  <span className="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>
-);
-
 const products = [
   { title: 'Liquidity Board', href: '/board', items: ['Ranked bullish and bearish setups, refreshed during market sessions', 'Entry, stop-loss and target levels for each valid order block', 'Range-bound securities and F&O-ban stocks are excluded from ranked lists'] },
   { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts across four timeframes: 5m, 15m, 1h and 1d'] },
@@ -53,30 +49,29 @@ export default async function Home() {
         <div className="hero-3d" aria-hidden="true"><div className="floor" /><div className="orb o1" /><div className="orb o2" /></div>
         <section className="container hero">
           <div className="hero-copy">
-            <span className="pill"><span className="live-dot" /> Market analysis across active NSE F&amp;O stocks</span>
+            <span className="hero-eyebrow"><span className="live-dot" /> NSE EQUITY FUTURES <i /> LIVE MARKET INTELLIGENCE</span>
             <h1 className="hero-title">
               <span>Identify</span>
               <span className="hero-title-highlight"><span className="hl-box"><span className="grad">Order Blocks</span></span></span>
               <span className="grad">&amp; Liquidity</span>
             </h1>
             <p className="lead">Structured analysis of order blocks, liquidity pools and liquidity sweeps across the active NSE F&amp;O universe, supported by open-interest data and quantitative ranking.</p>
-            <ul>
-              <li><Icon d="M7 3v18M17 3v18M4 7h6v8H4zM14 9h6v6h-6z" /> Order blocks validated by displacement, volume and imbalance</li>
-              <li><Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 2v5M12 17v5M2 12h5M17 12h5" /> Liquidity pools and sweeps identified through consistent rules</li>
-              <li><Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 12l3 3 5-6" /> Range-bound stocks are automatically filtered out</li>
-              <li><Icon d="M3 4h14v10H3zM7 18h6M19 8h2v12h-6v-4" /> Optimized for phones, tablets and desktops</li>
-            </ul>
-            <div className="cta-row">
-              <Link href="/board" className="btn btn-primary">Open Liquidity Board →</Link>
-              <a href="/methodology" className="btn">View methodology</a>
+            <div className="hero-feature-grid" aria-label="Analysis capabilities">
+              <div><span>01 / STRUCTURE</span><b>Order blocks</b><small>BOS · CHoCH · fair value gaps</small></div>
+              <div><span>02 / LIQUIDITY</span><b>Market context</b><small>Sweeps · open interest · regime</small></div>
+              <div><span>03 / EXECUTION</span><b>Trade plans</b><small>Entry · invalidation · targets</small></div>
             </div>
-            <p className="dim" style={{ marginTop: 16, fontSize: 14 }}>Available without registration or subscription</p>
+            <div className="cta-row">
+              <Link href="/board" className="btn btn-primary">Explore the Liquidity Board <span aria-hidden="true">↗</span></Link>
+              <a href="/methodology" className="btn">Explore methodology <span aria-hidden="true">→</span></a>
+            </div>
+            <p className="hero-footnote">4 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
           </div>
           <TiltCard max={4}>
             <div className="card glass hero-card">
               <div className="hero-card-head">
-                <span className="pill neutp">CURRENT SETUP</span>
-                <div><div className="hero-card-title">Highest-ranked setup</div><div className="muted">The leading qualifying order-block setup.</div></div>
+                <span className="pill neutp">MARKET SCANNER</span>
+                <div><div className="hero-card-title">Leading setup</div><div className="muted">The highest-ranked qualifying order block.</div></div>
               </div>
               <LiveSetup initial={top} />
             </div>
