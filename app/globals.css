@@ -1184,10 +1184,24 @@ input[type="checkbox"],input[type="radio"]{accent-color:#d4d4d8}
 .stoclio-ai-controls{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .stoclio-ai-controls label{display:grid;gap:5px;min-width:0;color:var(--dim);font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
 .stoclio-ai-controls input,.stoclio-ai-controls select,.stoclio-ai-form input{width:100%;min-width:0;height:40px;padding:0 11px;border:1px solid var(--line2);border-radius:10px;background:#09090a;color:var(--text);font:inherit;font-size:13px;letter-spacing:normal;text-transform:none}
+.stoclio-ai-controls label.stoclio-ai-symbol-field{position:relative}
+.stoclio-ai-symbol-control{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.stoclio-ai-symbol-control input{min-width:0}
+.stoclio-ai-analyze{padding:0 10px;border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.08);color:var(--text);font-size:12px;font-weight:700}
+.stoclio-ai-analyze:hover:not(:disabled){border-color:var(--sky);background:rgba(255,255,255,.13)}
+.stoclio-ai-analyze:disabled{opacity:.45}
+.stoclio-ai-symbol-options{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:5;max-height:230px;overflow:auto;margin:0;padding:5px;border:1px solid var(--line2);border-radius:12px;background:#111113;box-shadow:0 14px 36px rgba(0,0,0,.65);list-style:none}
+.stoclio-ai-symbol-options li{margin:0}
+.stoclio-ai-symbol-options li button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}
+.stoclio-ai-symbol-options li button:hover{background:rgba(255,255,255,.08)}
+.stoclio-ai-symbol-options li button b{font-size:12px}
+.stoclio-ai-symbol-options li button span{overflow:hidden;color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.stoclio-ai-symbol-empty,.stoclio-ai-symbol-hint{padding:9px;color:var(--dim);font-size:11px;line-height:1.45}
+.stoclio-ai-symbol-hint{padding:0 14px 8px}
 .stoclio-ai-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow:auto;padding:14px}
 .stoclio-ai-message{max-width:92%;margin:0;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.035);color:var(--muted);font-size:13px;line-height:1.55;white-space:pre-line}
 .stoclio-ai-message.user{align-self:flex-end;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:var(--text)}
-.stoclio-ai-suggestions{display:flex;gap:7px;overflow-x:auto;padding:0 14px 10px}
+.stoclio-ai-suggestions{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
 .stoclio-ai-suggestions button{flex:0 0 auto;padding:7px 9px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--muted);font-size:11px;white-space:nowrap}
 .stoclio-ai-suggestions button:hover:not(:disabled){border-color:var(--sky);color:var(--text)}
 .stoclio-ai-suggestions button:disabled{opacity:.5}

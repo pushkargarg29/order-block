@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { isTimeframe, TIMEFRAMES } from '@/lib/types';
 import { useTimeframe } from './TimeframeProvider';
 
 type Message = { role: 'assistant' | 'user'; text: string };
+type StockChoice = { symbol: string; name: string };
 const welcome: Message = {
   role: 'assistant',
   text: 'I can explain Stoclio’s analysis, score, levels, and data time. Enter an active F&O symbol or ask how Stoclio works.'
@@ -20,13 +21,46 @@ export default function StoclioAI() {
   const [messages, setMessages] = useState<Message[]>([welcome]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [universe, setUniverse] = useState<StockChoice[] | null>(null);
+  const [symbolsLoading, setSymbolsLoading] = useState(false);
+  const [symbolListError, setSymbolListError] = useState('');
+  const [symbolFocused, setSymbolFocused] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
+  const symbolMatches = useMemo(() => {
+    const query = symbol.trim().toUpperCase();
+    if (!query || !universe) return [];
+    return universe.filter(stock => stock.symbol.includes(query) || stock.name.toUpperCase().includes(query)).slice(0, 6);
+  }, [symbol, universe]);
 
   useEffect(() => {
     const match = pathname.match(/^\/chart\/([^/]+)/);
     if (!match) return;
     try { setSymbol(decodeURIComponent(match[1]).toUpperCase()); } catch { setSymbol(''); }
   }, [pathname]);
+
+  useEffect(() => {
+    if (!open || universe) return;
+    let active = true;
+    setSymbolsLoading(true);
+    setSymbolListError('');
+    fetch('/api/universe')
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'Could not load active stocks.');
+        if (!Array.isArray(result.symbols)) throw new Error('Stock list response was invalid.');
+        return result.symbols.flatMap((stock: unknown) => {
+          if (!stock || typeof stock !== 'object') return [];
+          const item = stock as Record<string, unknown>;
+          return typeof item.symbol === 'string' && typeof item.name === 'string'
+            ? [{ symbol: item.symbol, name: item.name } satisfies StockChoice]
+            : [];
+        });
+      })
+      .then(stocks => { if (active) setUniverse(stocks); })
+      .catch(cause => { if (active) setSymbolListError(cause instanceof Error ? cause.message : 'Stock suggestions are unavailable.'); })
+      .finally(() => { if (active) setSymbolsLoading(false); });
+    return () => { active = false; };
+  }, [open, universe]);
 
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' }); }, [messages, busy]);
   useEffect(() => {
@@ -36,9 +70,10 @@ export default function StoclioAI() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [open]);
 
-  const ask = async (text = question) => {
+  const ask = async (text = question, selectedSymbol = symbol) => {
     const prompt = text.trim();
     if (!prompt || busy) return;
+    const requestedSymbol = selectedSymbol.trim().toUpperCase();
     setMessages(previous => [...previous, { role: 'user', text: prompt }]);
     setQuestion('');
     setError('');
@@ -47,7 +82,7 @@ export default function StoclioAI() {
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: prompt, symbol: symbol.trim().toUpperCase(), tf: timeframe })
+        body: JSON.stringify({ question: prompt, symbol: requestedSymbol, tf: timeframe })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'Stoclio AI could not answer right now.');
@@ -59,6 +94,15 @@ export default function StoclioAI() {
     }
   };
 
+  const analyzeSymbol = (value = symbol) => {
+    const selected = value.trim().toUpperCase();
+    if (!selected || busy) return;
+    setSymbol(selected);
+    setSymbolFocused(false);
+    void ask('Explain setup', selected);
+  };
+
+  const selectSuggestion = (stock: StockChoice) => analyzeSymbol(stock.symbol);
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void ask(); };
 
   return (
@@ -71,9 +115,48 @@ export default function StoclioAI() {
             <button type="button" className="stoclio-ai-close" onClick={() => setOpen(false)} aria-label="Close Stoclio AI">×</button>
           </header>
           <div className="stoclio-ai-controls">
-            <label>
+            <label className="stoclio-ai-symbol-field">
               <span>Stock symbol</span>
-              <input value={symbol} onChange={event => setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9&\-]/g, '').slice(0, 20))} placeholder="e.g. RELIANCE" maxLength={20} />
+              <div className="stoclio-ai-symbol-control">
+                <input
+                  value={symbol}
+                  onFocus={() => setSymbolFocused(true)}
+                  onBlur={() => window.setTimeout(() => setSymbolFocused(false), 120)}
+                  onChange={event => { setSymbol(event.target.value.toUpperCase().replace(/[^A-Z0-9&\-]/g, '').slice(0, 20)); setSymbolFocused(true); }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      if (symbolMatches.length) selectSuggestion(symbolMatches[0]);
+                      else analyzeSymbol();
+                    }
+                    if (event.key === 'Escape') setSymbolFocused(false);
+                  }}
+                  placeholder="Search symbol…"
+                  maxLength={20}
+                  autoComplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={symbolFocused && !!symbol.trim()}
+                  aria-controls="stoclio-ai-symbol-options"
+                  aria-label="Search active F&O symbols"
+                  disabled={busy}
+                />
+                <button type="button" className="stoclio-ai-analyze" onClick={() => analyzeSymbol()} disabled={busy || !symbol.trim()}>Analyze</button>
+              </div>
+              {symbolFocused && !!symbol.trim() && (
+                <ul className="stoclio-ai-symbol-options" id="stoclio-ai-symbol-options" role="listbox">
+                  {symbolsLoading && <li className="stoclio-ai-symbol-empty" role="status">Loading active stocks…</li>}
+                  {!symbolsLoading && symbolMatches.map(stock => (
+                    <li key={stock.symbol} role="option" aria-selected={false}>
+                      <button type="button" onPointerDown={event => event.preventDefault()} onClick={() => selectSuggestion(stock)}>
+                        <b>{stock.symbol}</b><span>{stock.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {!symbolsLoading && universe && !symbolMatches.length && <li className="stoclio-ai-symbol-empty">No active symbol matches. Press Enter to check it.</li>}
+                  {!symbolsLoading && !universe && symbolListError && <li className="stoclio-ai-symbol-empty">{symbolListError}</li>}
+                </ul>
+              )}
             </label>
             <label>
               <span>Timeframe</span>
@@ -82,6 +165,7 @@ export default function StoclioAI() {
               </select>
             </label>
           </div>
+          {symbolListError && !universe && <p className="stoclio-ai-symbol-hint" role="status">Suggestions unavailable; you can still enter a symbol and analyze it.</p>}
           <div className="stoclio-ai-messages" ref={feed} aria-live="polite">
             {messages.map((message, index) => (
               <p key={`${index}-${message.role}`} className={`stoclio-ai-message ${message.role}`}>{message.text}</p>
