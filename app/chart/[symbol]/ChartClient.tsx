@@ -96,7 +96,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
       <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--line)', alignItems: 'center' }}>
           <LiveBadge at={currentQuote ? currentQuote.receivedAt ?? d?.at : null} coverage={d ? (currentQuote ? 1 : 0) : undefined} coverageScope="this symbol" sampleLabel="Quote sampled" />
-          <span className="dim" title="Upstox V3 live price stream">{feedStatus === 'connected' ? 'WebSocket live' : feedStatus === 'connecting' ? 'Connecting live feed…' : feedStatus === 'reconnecting' ? 'Reconnecting live feed…' : 'Live stream off-hours'}</span>
+          <span className="dim" title="Live market-price stream">{feedStatus === 'connected' ? 'WebSocket live' : feedStatus === 'connecting' ? 'Connecting live feed…' : feedStatus === 'reconnecting' ? 'Reconnecting live feed…' : 'Live stream off-hours'}</span>
           <div className="seg" role="tablist" aria-label="Chart view">
             <button type="button" className={!view3d ? 'on' : ''} onClick={() => setView3d(false)} aria-selected={!view3d} role="tab">2D</button>
             <button type="button" className={view3d ? 'on' : ''} onClick={() => setView3d(true)} aria-selected={view3d} role="tab">3D</button>

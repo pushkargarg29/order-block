@@ -200,7 +200,7 @@ export default function WatchlistClient() {
           ))}
         </section>
       )}
-      <p className="watchlist-footnote">Live quote availability depends on the Upstox feed and market session. Setup metrics refresh with the selected timeframe scan; prices alone do not confirm a trade entry.</p>
+      <p className="watchlist-footnote">Live quote availability depends on the market session and data feed. Setup metrics refresh with the selected timeframe scan; prices alone do not confirm a trade entry.</p>
     </div>
   );
 }

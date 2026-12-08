@@ -400,6 +400,16 @@ img,svg,canvas{max-width:100%}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 @media(max-width:1200px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.grid4{grid-template-columns:1fr}}
+.product-section h2{margin-bottom:24px}
+.product-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--card-gap)}
+.product-card{min-height:142px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;border-radius:18px}
+.product-card h3{font-size:17px;letter-spacing:-.02em;margin:0 0 7px}
+.product-card p{color:var(--muted);font-size:13px;line-height:1.5;margin:0}
+.product-card-icon{align-self:flex-end;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:50%;color:var(--muted);font-size:14px;transition:color .2s,border-color .2s}
+.product-card:hover .product-card-icon{color:var(--text);border-color:var(--text)}
+@media(max-width:1100px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-card{min-height:132px;padding:16px}}
+@media(max-width:420px){.product-grid{grid-template-columns:1fr}}
 /* =====================================================================
    PREMIUM THEME v6 — readability (WCAG AA contrast) + refined visual system
    ===================================================================== */

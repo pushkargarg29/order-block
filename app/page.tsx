@@ -7,13 +7,12 @@ import ScanProvider from '@/components/ScanSeed';
 import ScrollReveal from '@/components/ScrollReveal';
 import { initialScan, initialTop } from '@/lib/snapshot';
 
-const Check = () => <i aria-hidden="true">✓</i>;
 const products = [
-  { title: 'Liquidity Board', href: '/board', items: ['Ranked bullish and bearish setups, refreshed during market sessions', 'Entry, stop-loss and target levels for each valid order block', 'Range-bound securities and F&O-ban stocks are excluded from ranked lists'] },
-  { title: 'Watchlist', href: '/watchlist', items: ['Save up to 30 active NSE F&O stocks in this browser', 'See live prices beside timeframe-specific market structure', 'Compare order-block distance, trade levels and market context'] },
-  { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts across seven timeframes: 1m, 5m, 15m, 30m, 1h, 4h and 1d'] },
-  { title: 'Trade Plans', href: '/plans', items: ['Entry, stop loss and TP1–TP3 for every valid setup', 'Exit rules for partial profit-taking and trailing stops', 'Filter plans by direction, score or entry status'] },
-  { title: 'Market X-Ray', href: '/xray', items: ['Every active NSE stock-futures symbol in one sortable table', 'Open-interest build-up, higher-timeframe trend and index regime', 'Filter and sort the full market universe'] }
+  { title: 'Liquidity Board', href: '/board', description: 'Ranked setups across NSE F&O.' },
+  { title: 'Watchlist', href: '/watchlist', description: 'Keep your key stocks in view.' },
+  { title: 'Order Block Charts', href: '/chart', description: 'Explore market structure in 7 timeframes.' },
+  { title: 'Trade Plans', href: '/plans', description: 'Clear entries, stops and targets.' },
+  { title: 'Market X-Ray', href: '/xray', description: 'Scan the full F&O universe.' }
 ];
 
 const pipeline = [
@@ -34,7 +33,7 @@ const modules = [
 
 const faq = [
   ['Which stocks does Stoclio cover?', 'NSE equities with an active stock-futures contract. The list refreshes automatically from the exchange instrument list to include additions and remove expired or inactive contracts.'],
-  ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), Upstox V3 streams live prices for active F&O stocks, with shared REST quote polling as a fallback. Intraday scans target a refresh about every 45 seconds and daily scans about every three minutes; chart candles refresh every five seconds for 1-minute charts, every 15 seconds for other intraday charts, and every minute for daily charts. These are polling and cache targets, not guarantees; check the data-status badge for actual freshness. Outside market hours, the latest available session is shown.'],
+  ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), live prices stream for active F&O stocks, with shared quote polling as a fallback. Intraday scans target a refresh about every 45 seconds and daily scans about every three minutes; chart candles refresh every five seconds for 1-minute charts, every 15 seconds for other intraday charts, and every minute for daily charts. These are polling and cache targets, not guarantees; check the data-status badge for actual freshness. Outside market hours, the latest available session is shown.'],
   ['How are entry, stop loss and TP1–TP3 set?', 'Entry is set at the order-block edge, with the stop 0.2 ATR beyond the block. TP1, TP2 and TP3 are set at a minimum of 1R, 2R and 3R, respectively, and may align with nearby liquidity, swing levels or options open-interest walls. The plan allocates 50% at TP1, 30% at TP2 and 20% at TP3, moving the stop to entry after TP1. Plans are not shown for range-bound stocks.'],
   ['What does the score mean?', 'The score ranks setups using the model output, market context and distance to the order block. Prior weights are used until a model is fitted, and neither prior nor fitted outputs guarantee calibrated probabilities or future performance.'],
   ['Which timeframes are supported?', '1-minute, 5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked. One-minute candles use their own market-data history and can take longer on a cold scan.'],
@@ -107,13 +106,14 @@ export default async function Home() {
         </ol>
       </ScrollReveal>
 
-      <ScrollReveal className="container section">
-        <div className="grid4">
+      <ScrollReveal className="container section product-section">
+        <h2>Explore <span className="grad">Stoclio</span></h2>
+        <div className="product-grid">
           {products.map(f => (
-            <TiltCard key={f.title}><Link href={f.href} className="card feat glass" style={{ display: 'block', height: '100%' }}>
-              <h3 className="grad">{f.title}</h3>
-              {f.items.map(i => <div key={i} className="check"><Check />{i}</div>)}
-            </Link></TiltCard>
+            <Link key={f.title} href={f.href} className="card glass product-card">
+              <span className="product-card-icon" aria-hidden="true">↗</span>
+              <div><h3>{f.title}</h3><p>{f.description}</p></div>
+            </Link>
           ))}
         </div>
       </ScrollReveal>
