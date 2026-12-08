@@ -1,11 +1,11 @@
 /** Upstox REST client: rate-limited, cached. Token is read server-side only. */
 import { createHash } from 'node:crypto';
-import type { Candle, Timeframe, OptionWalls } from './types';
+import { INTRADAY_MINUTES, type Candle, type Timeframe, type OptionWalls } from './types';
 import { hasMarketSessionStartedToday, istDate, istDateMinus, istDayNum, isMarketOpen } from './time';
 import { acquire } from './ratelimit';
 import { memo } from './cache';
 import { unstable_cache } from 'next/cache';
-import { resample } from './indicators';
+import { intradayBucket, resample } from './indicators';
 
 const BASE = 'https://api.upstox.com';
 export class UpstoxError extends Error { constructor(message: string, public status = 502) { super(message); } }
@@ -49,9 +49,6 @@ function parse(raw: any): Candle[] {
 }
 
 const enc = encodeURIComponent;
-const IST = 19800000, OPEN = 33300000;
-const bucketMs = (ms: number) => (t: number) => Math.floor((t + IST - OPEN) / ms);
-
 /** Raw range fetch from the historical API, windowed to Upstox's per-request limits. */
 export async function getHistory(key: string, unit: 'minutes' | 'hours' | 'days', interval: number, days: number): Promise<Candle[]> {
   const win = unit === 'days' ? 3600 : unit === 'hours' ? 85 : interval <= 15 ? 28 : 85;
@@ -77,7 +74,16 @@ function dayHistory(key: string, unit: 'minutes' | 'days', interval: number, day
   return memo(id, 20 * 3600000, () => sharedData(id, 72000, load));
 }
 
-/** Today's 5-minute candles: one shared request per stock serves 5m/15m/1h. */
+/** Today's 1-minute candles, shared by 1m scans and charts. */
+export function getToday1m(key: string): Promise<Candle[]> {
+  if (!hasMarketSessionStartedToday()) return Promise.resolve([]);
+  const id = `intra1:${key}:${istDate()}`;
+  const cacheTtl = isMarketOpen() ? 60000 : 1800000;
+  return memo(id, cacheTtl, () => sharedData(id, Math.ceil(cacheTtl / 1000), async () =>
+    parse(await get('intraday', `/v3/historical-candle/intraday/${enc(key)}/minutes/1`))));
+}
+
+/** Today's 5-minute candles: one shared request per stock serves 5m and larger resampled frames. */
 export function getToday5m(key: string, ttl = 240000): Promise<Candle[]> {
   if (!hasMarketSessionStartedToday()) return Promise.resolve([]);
   const id = `intra5:${key}:${istDate()}`;
@@ -89,14 +95,32 @@ export function getToday5m(key: string, ttl = 240000): Promise<Candle[]> {
 /** Daily candles (420d) — history cached per day; today's bar is appended from a live quote by the caller. */
 export const getDaily = (key: string) => dayHistory(key, 'days', 1, 420);
 
-/** Base intraday series for a timeframe, built from cached 5m history + today's 5m. */
+/** Intraday series: 1m uses native candles; larger frames resample cached 5m candles. */
 export async function getCandles(key: string, tf: Timeframe, todayTtl?: number): Promise<Candle[]> {
   if (tf === '1d') return getDaily(key);
-  const [hist, today] = await Promise.all([dayHistory(key, 'minutes', 5, 28), getToday5m(key, todayTtl).catch(() => [] as Candle[])]);
+  if (tf === '1m') {
+    const [hist, today] = await Promise.all([
+      dayHistory(key, 'minutes', 1, 28),
+      getToday1m(key).catch(error => {
+        console.error('[stoclio] 1-minute intraday candles unavailable', { key, error });
+        return [] as Candle[];
+      })
+    ]);
+    const m = new Map<number, Candle>(); for (const c of hist) m.set(c.t, c); for (const c of today) m.set(c.t, c);
+    return Array.from(m.values()).sort((a, b) => a.t - b.t).slice(-6000);
+  }
+  const historyDays = tf === '4h' ? 56 : 28;
+  const [hist, today] = await Promise.all([
+    dayHistory(key, 'minutes', 5, historyDays),
+    getToday5m(key, todayTtl).catch(error => {
+      console.error('[stoclio] 5-minute intraday candles unavailable', { key, error });
+      return [] as Candle[];
+    })
+  ]);
   const m = new Map<number, Candle>(); for (const c of hist) m.set(c.t, c); for (const c of today) m.set(c.t, c);
   const five = Array.from(m.values()).sort((a, b) => a.t - b.t);
   if (tf === '5m') return five.slice(-1200);
-  return resample(five, bucketMs(tf === '15m' ? 900000 : 3600000));
+  return resample(five, intradayBucket(INTRADAY_MINUTES[tf] * 60000));
 }
 
 /** Patch the forming bar with the latest traded price (keeps analysis live between candle refreshes). */
@@ -113,6 +137,8 @@ export function patchLast(c: Candle[], ltp: number | undefined, tf: Timeframe, d
   }
   if (!isMarketOpen(new Date(now))) return out;
   const last = out[out.length - 1];
+  const bucket = intradayBucket(INTRADAY_MINUTES[tf] * 60000);
+  if (istDayNum(last.t) !== istDayNum(now) || bucket(last.t) !== bucket(now)) return out;
   out[out.length - 1] = { ...last, c: ltp, h: Math.max(last.h, ltp), l: Math.min(last.l, ltp) };
   return out;
 }

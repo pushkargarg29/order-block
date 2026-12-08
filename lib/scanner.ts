@@ -1,5 +1,5 @@
 import 'server-only';
-import type { ScanResult, ScanRow, Timeframe, OiInfo, OptionWalls } from './types';
+import { TIMEFRAMES, type ScanResult, type ScanRow, type Timeframe, type OiInfo, type OptionWalls } from './types';
 import { getFnoUniverse } from './instruments';
 import { getOptionWalls, getQuotes, type Quote } from './upstox';
 import { getRegime, publicRegime } from './context';
@@ -127,7 +127,12 @@ export async function scan(tf: Timeframe): Promise<ScanResult> {
   return refresh(tf);
 }
 
-/** Pre-compute every timeframe in the background (used by the warm-up job). */
-export function warmAll(): Promise<unknown> {
-  return refresh('15m').then(() => Promise.allSettled([refresh('5m'), refresh('1h'), refresh('1d')]));
+/** Pre-compute every timeframe in sequence to avoid a burst of provider requests. */
+export async function warmAll(): Promise<PromiseSettledResult<ScanResult>[]> {
+  const results: PromiseSettledResult<ScanResult>[] = [];
+  for (const tf of TIMEFRAMES) {
+    try { results.push({ status: 'fulfilled', value: await refresh(tf) }); }
+    catch (reason) { results.push({ status: 'rejected', reason }); }
+  }
+  return results;
 }

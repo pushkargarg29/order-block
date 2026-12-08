@@ -48,7 +48,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
       if (!hit) setD(prev => (prev && prev.symbol === symbol ? prev : null)); // keep the old chart visible while switching timeframe
       load(true);
     }
-    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, tf === '1d' ? 5000 : 15000);
+    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, tf === '1m' || tf === '5m' || tf === '1d' ? 5000 : 15000);
     return () => { stop = true; clearInterval(id); };
   }, [symbol, tf, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 

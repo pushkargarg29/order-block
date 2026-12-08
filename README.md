@@ -8,6 +8,7 @@ Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login
 - **Market X-Ray** (`/xray`) — full quant table with OI build-up, HTF alignment, reference index, OI walls, PCR, flags; filters + CSV export.
 - **Scan diagnostics** — inspect scan/quote coverage, failed symbols, quote sample time, regime/calendar availability and candidate-level OI/options enrichment on the homepage, Liquidity Board, Trade Plans and Market X-Ray.
 - **Methodology** — every rule and weight.
+- **Seven timeframes** — 1m, 5m, 15m, 30m, 1h, 4h and 1d across scans, charts, plans, X-Ray and backtests.
 
 ## The five institutional modules
 | # | Module | Where |
@@ -28,7 +29,7 @@ npm run dev
 ## Fit and evaluate the model (required before production use)
 ```bash
 npm run backtest -- --tf 15m              # one timeframe (≈ 7 requests per stock)
-npm run backtest -- --tf all              # all four timeframes (run at different times — rate limits)
+npm run backtest -- --tf all              # all seven timeframes (run at different times — rate limits)
 npm run backtest -- --tf 15m --limit 50   # quick test on 50 stocks
 ```
 When the data-quality checks pass, this writes `lib/model-weights.json` and a report in `reports/backtest-<tf>.md` (out-of-sample AUC, Brier, reliability table, and strategy hit-rate, expectancy, profit factor and drawdown). The chronological split keeps all trades with the same entry timestamp in one partition and purges training trades that have not exited before the test period. Full-sample results are labeled descriptive, not validation. Fitting is skipped unless at least 80% of requested symbols have 120 or more valid candles, there are 300 trades, and both outcomes have at least 10 examples in each split; skipped runs leave existing model weights unchanged.
@@ -42,11 +43,11 @@ Review the out-of-sample metrics, then commit the JSON and redeploy; the site ba
 ## Rate limits & refresh (important)
 Upstox allows **500 requests/min and 2,000 per 30 min per API**. Stoclio stays inside this by:
 - sharing daily and intraday candle history, quotes, and derivatives data through Next.js Data Cache across server instances,
-- refreshing today's 5-minute candles about every 4 minutes and patching the forming bar with the live price,
+- refreshing today's 1-minute candles about every minute and 5-minute candles about every 4 minutes, and patching the forming bar with the live price,
 - one shared 4-second quote cache for all visitors,
 - OI for the top 60 and option chains for the top 25 candidates per scan (10-minute cache).
 
-The **first cold scan** downloads history for the whole universe and may take longer than five seconds. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required.
+The **first cold scan** downloads history for the whole universe and may take longer than five seconds; the 1-minute scan fetches a higher-resolution candle series and can take longer still. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required.
 
 ## Limitations
 - Module adjustments (OI, regime, walls, results) are documented heuristics, not fitted — Upstox does not provide historical OI / option chains for a fair backtest.

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { waitUntil } from '@vercel/functions';
 import { errorResponse, guard, json, verifyBearerSecret } from '@/lib/guard';
 import { getScan, getTop } from '@/lib/snapshot';
+import { TIMEFRAMES } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,11 +14,16 @@ export async function GET(req: NextRequest) {
   if (!secret && process.env.NODE_ENV === 'production') return json({ error: 'Cron authentication is not configured' }, 503);
   if (secret && !verifyBearerSecret(req.headers.get('authorization'), secret)) return json({ error: 'Forbidden' }, 403);
   const blocked = await guard(req, 6, 'warm'); if (blocked) return blocked;
-  const job = getScan('15m').then(async () => {
-    const results = await Promise.allSettled([getTop(), getScan('5m'), getScan('1h'), getScan('1d')]);
-    const failures = results.filter(result => result.status === 'rejected');
-    if (failures.length) throw new AggregateError(failures.map(result => result.status === 'rejected' ? result.reason : undefined), 'One or more warm-up tasks failed');
-  });
+  const job = (async () => {
+    const failures: unknown[] = [];
+    for (const tf of TIMEFRAMES) {
+      try { await getScan(tf); }
+      catch (error) { failures.push(error); }
+    }
+    try { await getTop(); }
+    catch (error) { failures.push(error); }
+    if (failures.length) throw new AggregateError(failures, 'One or more warm-up tasks failed');
+  })();
   waitUntil(job);
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {

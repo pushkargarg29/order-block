@@ -7,18 +7,16 @@
  * Trade P&L uses the 50% / 30% / 20% R-multiple ladder (targets are not snapped to live structure or OI levels).
  * Conservative: if stop and target fall inside the same bar, the stop is assumed hit first.
  */
-import type { BtStats, BtTrade, Candle, Timeframe } from './types';
+import { TIMEFRAME_DURATION_MS, type BtStats, type BtTrade, type Candle, type Timeframe } from './types';
 import { buildSeries, detect, htfTrendAt, zoneFeatures } from './smc';
 import { predict } from './model';
-import { resample, weekBucket, mean } from './indicators';
+import { intradayBucket, resample, weekBucket, mean } from './indicators';
 import { brier, reliability } from './fit';
 
-const IST = 19800000, OPEN = 33300000; // 09:15 IST
-const intradayBucket = (ms: number) => (t: number) => Math.floor((t + IST - OPEN) / ms);
+const IST = 19800000; // UTC offset for IST
 const dayBucket = (t: number) => Math.floor((t + IST) / 86400000);
-const durationMs: Record<Timeframe, number> = { '5m': 300000, '15m': 900000, '1h': 3600000, '1d': 86400000 };
 const barCloseMinute = (t: number, tf: Timeframe) => {
-  const close = new Date(t + IST + durationMs[tf]);
+  const close = new Date(t + IST + TIMEFRAME_DURATION_MS[tf]);
   return close.getUTCHours() * 60 + close.getUTCMinutes();
 };
 
@@ -36,10 +34,13 @@ export function isZoneAvailableAtTouch(invalidatedAt: number | null, touchT: num
   return invalidatedAt == null || touchT <= invalidatedAt;
 }
 
-export const HTF_MAP: Record<Timeframe, { tf: string; bucket: (t: number) => number }[]> = {
+export const HTF_MAP: Record<Timeframe, { tf: Timeframe | '1w'; bucket: (t: number) => number }[]> = {
+  '1m': [{ tf: '5m', bucket: intradayBucket(300_000) }, { tf: '15m', bucket: intradayBucket(900_000) }],
   '5m': [{ tf: '15m', bucket: intradayBucket(900000) }, { tf: '1h', bucket: intradayBucket(3600000) }],
   '15m': [{ tf: '1h', bucket: intradayBucket(3600000) }, { tf: '1d', bucket: dayBucket }],
+  '30m': [{ tf: '1h', bucket: intradayBucket(3600000) }, { tf: '1d', bucket: dayBucket }],
   '1h': [{ tf: '1d', bucket: dayBucket }, { tf: '1w', bucket: weekBucket }],
+  '4h': [{ tf: '1d', bucket: dayBucket }, { tf: '1w', bucket: weekBucket }],
   '1d': [{ tf: '1w', bucket: weekBucket }]
 };
 export const HTF_WEIGHTS = (n: number) => (n === 1 ? [1] : [0.6, 0.4]);
@@ -166,8 +167,11 @@ export function summarize(trades: BtTrade[], costPct = 0.0006): BtStats {
 
 /** History used by the per-stock backtest API and the offline fitting script. */
 export const BT_HISTORY: Record<Timeframe, { unit: 'minutes' | 'hours' | 'days'; interval: number; days: number }> = {
+  '1m': { unit: 'minutes', interval: 1, days: 28 },
   '5m': { unit: 'minutes', interval: 5, days: 90 },
   '15m': { unit: 'minutes', interval: 15, days: 180 },
+  '30m': { unit: 'minutes', interval: 30, days: 365 },
   '1h': { unit: 'hours', interval: 1, days: 365 },
+  '4h': { unit: 'hours', interval: 4, days: 1200 },
   '1d': { unit: 'days', interval: 1, days: 3000 }
 };

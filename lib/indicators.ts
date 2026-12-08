@@ -70,6 +70,10 @@ export function slopeSeries(src: number[], len = 20): number[] {
 }
 
 const istDay = (t: number) => Math.floor((t + 19800000) / 86400000);
+const IST_OFFSET = 19800000, SESSION_OPEN = 33300000;
+
+/** Intraday buckets aligned to the NSE session open rather than midnight. */
+export const intradayBucket = (ms: number) => (t: number) => Math.floor((t + IST_OFFSET - SESSION_OPEN) / ms);
 
 /** Session VWAP series, resets every IST day */
 export function vwapSeries(c: Candle[]): number[] {

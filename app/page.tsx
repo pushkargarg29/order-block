@@ -10,7 +10,7 @@ import { initialScan, initialTop } from '@/lib/snapshot';
 const Check = () => <i aria-hidden="true">✓</i>;
 const products = [
   { title: 'Liquidity Board', href: '/board', items: ['Ranked bullish and bearish setups, refreshed during market sessions', 'Entry, stop-loss and target levels for each valid order block', 'Range-bound securities and F&O-ban stocks are excluded from ranked lists'] },
-  { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts across four timeframes: 5m, 15m, 1h and 1d'] },
+  { title: 'Order Block Charts', href: '/chart', items: ['Order blocks, fair value gaps and liquidity sweeps', 'Options open-interest walls, max pain and support/resistance levels', '2D and interactive 3D charts across seven timeframes: 1m, 5m, 15m, 30m, 1h, 4h and 1d'] },
   { title: 'Trade Plans', href: '/plans', items: ['Entry, stop loss and TP1–TP3 for every valid setup', 'Exit rules for partial profit-taking and trailing stops', 'Filter plans by direction, score or entry status'] },
   { title: 'Market X-Ray', href: '/xray', items: ['Every active NSE stock-futures symbol in one sortable table', 'Open-interest build-up, higher-timeframe trend and index regime', 'Filter and sort the full market universe'] }
 ];
@@ -36,7 +36,7 @@ const faq = [
   ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), intraday scans target a refresh about every 45 seconds and daily scans about every three minutes. Selected list quotes are polled every five seconds; chart quote requests are polled every 15 seconds for intraday charts and every five seconds for daily charts. These are polling and cache targets, not guarantees; check the data-status badge for actual freshness. Outside market hours, the latest available session is shown.'],
   ['How are entry, stop loss and TP1–TP3 set?', 'Entry is set at the order-block edge, with the stop 0.2 ATR beyond the block. TP1, TP2 and TP3 are set at a minimum of 1R, 2R and 3R, respectively, and may align with nearby liquidity, swing levels or options open-interest walls. The plan allocates 50% at TP1, 30% at TP2 and 20% at TP3, moving the stop to entry after TP1. Plans are not shown for range-bound stocks.'],
   ['What does the score mean?', 'The score ranks setups using the model output, market context and distance to the order block. Prior weights are used until a model is fitted, and neither prior nor fitted outputs guarantee calibrated probabilities or future performance.'],
-  ['Which timeframes are supported?', '5-minute, 15-minute, 1-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked.'],
+  ['Which timeframes are supported?', '1-minute, 5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked. One-minute candles use their own market-data history and can take longer on a cold scan.'],
   ['Do I need an account?', 'No. Stoclio is free to use and does not require an account or login. It does not use tracking cookies.'],
   ['Does Stoclio provide investment advice?', 'No. Stoclio is an analytics platform, not a SEBI-registered investment adviser. Its levels and scores are algorithmic and may be inaccurate. Trading derivatives involves a substantial risk of loss.']
 ];
@@ -65,7 +65,7 @@ export default async function Home() {
               <Link href="/board" className="btn btn-primary">Explore the Liquidity Board <span aria-hidden="true">↗</span></Link>
               <a href="/methodology" className="btn">Explore methodology <span aria-hidden="true">→</span></a>
             </div>
-            <p className="hero-footnote">4 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
+            <p className="hero-footnote">7 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
           </div>
           <TiltCard max={4}>
             <div className="card glass hero-card">

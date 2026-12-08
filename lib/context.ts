@@ -3,7 +3,8 @@
  * Each module contributes a log-odds adjustment (documented on /methodology). Final score = σ(logit(p) + Σ adjustments).
  */
 import type { Adjustment, Candle, Context, HtfSummary, OiBuildup, OiInfo, OptionWalls, RegimeInfo, Side, StockRegime, Timeframe, Zone, Bias, Analysis } from './types';
-import { alignCloses, corrBeta, logit, resample, returns, sigmoid, weekBucket } from './indicators';
+import { INTRADAY_MINUTES } from './types';
+import { alignCloses, corrBeta, intradayBucket, logit, resample, returns, sigmoid, weekBucket } from './indicators';
 import { analyze, buildPlan, htfTrend, type PlanLevel } from './smc';
 import { HTF_MAP, HTF_WEIGHTS } from './backtest';
 import { getCandles, getDaily, getQuotes, patchLast } from './upstox';
@@ -30,23 +31,20 @@ export function classifyOi(priceChgPct: number, oi: number, prevOi: number, futK
 }
 
 // ---------------- 2. Higher-timeframe agreement ----------------
-const IST = 19800000, OPEN = 33300000;
-const intraBucket = (ms: number) => (t: number) => Math.floor((t + IST - OPEN) / ms);
-
 /** Higher-timeframe candles for a base tf (reuses the cached base/daily data — no extra intraday requests). */
-export async function htfCandles(key: string, tf: Timeframe, base: Candle[], ltp?: number, dayOhlc?: { o: number; h: number; l: number; v: number }): Promise<{ tf: string; c: Candle[] }[]> {
-  const daily = tf === '5m' ? null : patchLast(await getDaily(key), ltp, '1d', dayOhlc);
+export async function htfCandles(key: string, tf: Timeframe, base: Candle[], ltp?: number, dayOhlc?: { o: number; h: number; l: number; v: number }): Promise<{ tf: Timeframe | '1w'; c: Candle[] }[]> {
+  const needsDaily = HTF_MAP[tf].some(frame => frame.tf === '1d' || frame.tf === '1w');
+  const daily = needsDaily ? patchLast(await getDaily(key), ltp, '1d', dayOhlc) : null;
   return HTF_MAP[tf].map(f => {
     let c: Candle[];
-    if (f.tf === '15m') c = resample(base, intraBucket(900000));
-    else if (f.tf === '1h') c = resample(base, intraBucket(3600000));
-    else if (f.tf === '1d') c = daily ?? [];
-    else c = resample(daily ?? [], weekBucket);
+    if (f.tf === '1d') c = daily ?? [];
+    else if (f.tf === '1w') c = resample(daily ?? [], weekBucket);
+    else c = resample(base, intradayBucket(INTRADAY_MINUTES[f.tf] * 60000));
     return { tf: f.tf, c };
   });
 }
 
-export function htfSummary(frames: { tf: string; c: Candle[] }[], side: Side, zone: Zone | null): HtfSummary {
+export function htfSummary(frames: { tf: Timeframe | '1w'; c: Candle[] }[], side: Side, zone: Zone | null): HtfSummary {
   const wts = HTF_WEIGHTS(frames.length), sg = side === 'bull' ? 1 : -1;
   const done = isMarketOpen();
   let align = 0, confluence = false;
@@ -59,7 +57,7 @@ export function htfSummary(frames: { tf: string; c: Candle[] }[], side: Side, zo
       confluence = !!a?.zones.some(z => !z.invalidated && z.side === side && z.bottom <= zone.top && z.top >= zone.bottom);
     }
     const label: Bias = trend > 0.2 ? 'bullish' : trend < -0.2 ? 'bearish' : 'neutral';
-    return { tf: f.tf as Timeframe, trend, label };
+    return { tf: f.tf, trend, label };
   });
   return { frames: info, align, confluence };
 }

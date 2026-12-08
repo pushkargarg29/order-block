@@ -57,5 +57,5 @@ export const methodologyHtml = String.raw`<div class="container" style="padding:
 </ul>
 
 <h2>Data &amp; refresh</h2>
-<p>To remain within market-data rate limits, Stoclio caches candle history for the day, refreshes the current session&apos;s 5-minute candles approximately every four minutes, updates the forming candle with the latest price on each scan, polls quotes every five seconds through a shared cache, and retrieves open-interest data for the top 60 candidates and options-chain data for the top 25.</p>
+<p>Stoclio supports 1-minute, 5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily analysis. It caches historical candles, refreshes the current session&apos;s 1-minute candles approximately every minute and 5-minute candles approximately every four minutes, updates the forming candle with the latest price on each scan, polls quotes every five seconds through a shared cache, and retrieves open-interest data for the top 60 candidates and options-chain data for the top 25. Cold 1-minute scans may take longer because they fetch a separate, higher-resolution history series.</p>
 </div></div>`;

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resample, ema } from '../lib/indicators';
+import { intradayBucket, resample, ema } from '../lib/indicators';
 import { classifyOi, stockRegime } from '../lib/context';
 import { buildPlan, buildSeries, detect } from '../lib/smc';
-import { isDailyPlanTimeExit, isPlanEntryValid, isZoneAvailableAtTouch } from '../lib/backtest';
+import { BT_HISTORY, HTF_MAP, isDailyPlanTimeExit, isPlanEntryValid, isZoneAvailableAtTouch } from '../lib/backtest';
 import { planReadiness } from '../lib/plan-status';
 import { hasMarketSessionStartedToday } from '../lib/time';
 import { patchLast } from '../lib/upstox';
-import type { Candle, Zone } from '../lib/types';
+import { TIMEFRAMES, type Candle, type Zone } from '../lib/types';
 
 const candle = (i: number, o: number, h: number, l: number, c: number, v = 100): Candle => ({
   t: i * 60_000, o, h, l, c, v
@@ -26,6 +26,19 @@ test('daily quote patches do not create a candle before the session starts', () 
   assert.deepEqual(patched, candles);
 });
 
+test('intraday quote patches never rewrite an earlier interval or session candle', () => {
+  const lastMinute = Date.parse('2026-11-16T03:49:00.000Z');
+  const currentMinute = Date.parse('2026-11-16T03:50:00.000Z');
+  const now = Date.parse('2026-11-16T03:50:30.000Z');
+  const oldBar = [{ t: lastMinute, o: 90, h: 100, l: 89, c: 95, v: 10 }];
+  const currentBar = [{ t: currentMinute, o: 90, h: 100, l: 89, c: 95, v: 10 }];
+  const previousSession = [{ ...oldBar[0], t: lastMinute - 86400000 }];
+
+  assert.deepEqual(patchLast(oldBar, 101, '1m', undefined, now), oldBar);
+  assert.deepEqual(patchLast(previousSession, 101, '1m', undefined, now), previousSession);
+  assert.deepEqual(patchLast(currentBar, 101, '1m', undefined, now), [{ ...currentBar[0], c: 101, h: 101 }]);
+});
+
 test('EMA seeds from the first full window and then updates', () => {
   assert.deepEqual(ema([1, 2, 3, 4, 5], 3), [null, null, 2, 3, 4]);
 });
@@ -41,6 +54,46 @@ test('resample preserves OHLCV semantics within each bucket', () => {
     { ...candle(1, 10, 13, 9, 12, 12), t: 60_000 },
     candle(11, 12, 14, 11, 13, 3)
   ]);
+});
+
+test('all supported timeframes have intraday/session and backtest coverage', () => {
+  assert.deepEqual(TIMEFRAMES, ['1m', '5m', '15m', '30m', '1h', '4h', '1d']);
+  for (const tf of TIMEFRAMES) {
+    assert.ok(HTF_MAP[tf].length > 0);
+    assert.ok(BT_HISTORY[tf].days > 0);
+  }
+});
+
+test('intraday buckets align to the NSE session open for added intervals', () => {
+  const open = Date.parse('2026-11-18T09:15:00+05:30');
+  const bucket30m = intradayBucket(30 * 60_000);
+  const bucket4h = intradayBucket(4 * 60 * 60_000);
+  assert.equal(bucket30m(open), bucket30m(open + 29 * 60_000));
+  assert.notEqual(bucket30m(open), bucket30m(open + 30 * 60_000));
+  assert.equal(bucket4h(open), bucket4h(open + 239 * 60_000));
+  assert.notEqual(bucket4h(open), bucket4h(open + 240 * 60_000));
+  const grouped = resample([
+    { ...candle(0, 100, 102, 99, 101, 2), t: open },
+    { ...candle(1, 101, 104, 100, 103, 3), t: open + 5 * 60_000 },
+    { ...candle(2, 103, 105, 102, 104, 4), t: open + 30 * 60_000 }
+  ], bucket30m);
+  assert.deepEqual(grouped, [
+    { ...candle(0, 100, 104, 99, 103, 5), t: open },
+    { ...candle(2, 103, 105, 102, 104, 4), t: open + 30 * 60_000 }
+  ]);
+});
+
+test('a 56-calendar-day five-minute history supplies enough 4-hour bars for analysis', () => {
+  const start = Date.parse('2026-09-01T09:15:00+05:30');
+  const bars: Candle[] = [];
+  for (let day = 0; day < 56; day++) {
+    const sessionOpen = start + day * 86400000;
+    const weekday = new Date(sessionOpen).getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    for (let i = 0; i < 75; i++) bars.push(candle(i, 100, 101, 99, 100, 1 + day));
+    for (let i = 0; i < 75; i++) bars[bars.length - 75 + i].t = sessionOpen + i * 5 * 60_000;
+  }
+  assert.ok(resample(bars, intradayBucket(4 * 60 * 60_000)).length >= 60);
 });
 
 test('OI classifier distinguishes buildup, unwinding, covering, and neutral readings', () => {
