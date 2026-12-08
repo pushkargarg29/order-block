@@ -4,6 +4,7 @@ import type { ScanResult, Timeframe } from '@/lib/types';
 import { isMarketOpen } from '@/lib/time';
 import { useTimeframe } from './TimeframeProvider';
 import { getLiveQuote, subscribeLiveQuotes, type LiveQuote } from './marketFeedStore';
+import { scanErrorMessage } from '@/lib/scan-health';
 
 /**
  * Shared scan store: every component asking for the same timeframe shares ONE request
@@ -31,7 +32,7 @@ function load(tf: Timeframe): Promise<void> {
   if (e.inflight) return e.inflight;
   e.inflight = (async () => {
     try {
-      const r = await fetch(`/api/scan?tf=${tf}`, { signal: AbortSignal.timeout(20000) });
+      const r = await fetch(`/api/scan?tf=${tf}`, { signal: AbortSignal.timeout(240000) });
       const body: unknown = await r.json().catch(() => null);
       if (!r.ok) {
         const seconds = Number(r.headers.get('Retry-After'));
@@ -47,7 +48,7 @@ function load(tf: Timeframe): Promise<void> {
       try { localStorage.setItem(`stoclio:scan:${tf}`, JSON.stringify(body)); } catch { /* storage full or disabled */ }
     } catch (err) {
       if (e.retryAt <= Date.now()) e.retryAt = Date.now() + 30000;
-      e.error = err instanceof Error ? err.message : 'Market data is temporarily unavailable.';
+      e.error = scanErrorMessage(err);
     }
     finally { e.loading = false; e.inflight = null; notify(e); }
   })();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { availabilityLabel, coverageLabel } from '../lib/scan-health';
+import { availabilityLabel, coverageLabel, scanErrorMessage } from '../lib/scan-health';
 import { addWatchlistSymbol, MAX_WATCHLIST_SIZE, normalizeWatchlist, removeWatchlistSymbol } from '../lib/watchlist';
 
 test('coverage diagnostics distinguish missing data from zero coverage', () => {
@@ -15,6 +15,14 @@ test('enrichment diagnostics distinguish unrequested data from unavailable reque
   assert.equal(availabilityLabel(0, 12), '0/12');
   assert.equal(availabilityLabel(9, 12), '9/12');
   assert.equal(availabilityLabel(Number.NaN, 12), 'Not reported');
+});
+
+test('scan timeouts use a clear fallback message instead of raw abort text', () => {
+  assert.match(scanErrorMessage(new Error('signal timed out')), /latest available data is shown/);
+  const timeout = new Error('The operation was aborted due to timeout');
+  timeout.name = 'TimeoutError';
+  assert.match(scanErrorMessage(timeout), /retry shortly/);
+  assert.equal(scanErrorMessage(new Error('Provider returned an error')), 'Provider returned an error');
 });
 
 test('watchlist only retains unique active symbols and applies the item limit', () => {
