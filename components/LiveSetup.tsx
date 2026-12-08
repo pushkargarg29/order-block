@@ -6,28 +6,36 @@ import CandleChart from './CandleChart';
 import LiveBadge from './LiveBadge';
 import { f2, pct } from './fmt';
 import { isMarketOpen } from '@/lib/time';
+import { useTimeframe } from './TimeframeProvider';
+import type { Timeframe } from '@/lib/types';
 
-export type Top = { row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
+export type Top = { tf: Timeframe; row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
 
 /** Homepage hero: the current #1 ranked setup and its chart, delivered in a single edge-cached request. */
 export default function LiveSetup({ initial = null }: { initial?: Top | null }) {
+  const [tf, , hydrated] = useTimeframe();
   const [d, setD] = useState<Top | null>(initial);
   const [err, setErr] = useState(false);
 
   useEffect(() => {
+    if (!hydrated) return;
     let stop = false;
-    const load = () => fetch('/api/top')
+    const load = () => fetch(`/api/top?tf=${tf}`)
       .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then((j: Top) => { if (!stop) { setD(j); setErr(false); } })
+      .then((j: Top) => {
+        if (j.tf !== tf) throw new Error('Hero scan timeframe mismatch.');
+        if (!stop) { setD(j); setErr(false); }
+      })
       .catch(() => { if (!stop) setErr(true); });
-    if (!initial || Date.now() - initial.at > 5000) load();
+    if (!initial || initial.tf !== tf || Date.now() - initial.at > 5000) load();
     const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(); }, 5000);
     return () => { stop = true; clearInterval(id); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initial, tf, hydrated]);
 
-  const row = d?.row ?? null, a = d?.analysis ?? null;
+  const current = d?.tf === tf ? d : null;
+  const row = current?.row ?? null, a = current?.analysis ?? null;
   const bull = row?.bias === 'bullish';
-  const state = err && !d ? 'error' : !d ? 'loading' : !row ? 'empty' : 'ready';
+  const state = err && !current ? 'error' : !current ? 'loading' : !row ? 'empty' : 'ready';
 
   return (
     <>
@@ -36,14 +44,14 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
           <>
             <b className="setup-sym">{row.symbol}</b><span className="mono muted">{f2(row.ltp)}</span>
             <span className={`mono ${(row.changePct ?? 0) >= 0 ? 'bull' : 'bear'}`}>{pct(row.changePct)}</span>
-            <span className="spacer" /><LiveBadge at={d?.at} sampleLabel="Scan updated" /><span className="pill neutp">15-minute scan</span>
+            <span className="spacer" /><LiveBadge at={current?.at} sampleLabel="Scan updated" /><span className="pill neutp">{tf.toUpperCase()} scan</span>
             <span className={`pill ${bull ? 'bullp' : 'bearp'}`}>Rank 1 · {bull ? 'Bullish' : 'Bearish'} · Score {row.score}</span>
           </>
         ) : state === 'loading' ? <span className="muted">Loading current market data…</span> : null}
       </div>
       {state === 'ready' && row && d!.candles.length ? (
-        <Link href={`/chart/${encodeURIComponent(row.symbol)}?tf=15m`} aria-label={`Open ${row.symbol} chart`}>
-          <CandleChart candles={d!.candles} a={a} showFvg={false} showEma={false} showPlan={false} daily={false}
+        <Link href={`/chart/${encodeURIComponent(row.symbol)}?tf=${tf}`} aria-label={`Open ${row.symbol} chart`}>
+          <CandleChart candles={current!.candles} a={a} showFvg={false} showEma={false} showPlan={false} daily={tf === '1d'}
             walls={null} showWalls={false} initialCount={60} interactive={false} height={300} compact />
         </Link>
       ) : state === 'loading' ? <div className="skeleton" style={{ height: 300 }} />

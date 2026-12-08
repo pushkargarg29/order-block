@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import type { ScanResult } from '@/lib/types';
 import { useMemo, useState } from 'react';
-import type { ScanRow, Timeframe } from '@/lib/types';
+import type { ScanRow } from '@/lib/types';
 import { useScan } from '@/components/useScan';
+import { useTimeframe } from '@/components/TimeframeProvider';
 import TfSwitch from '@/components/TfSwitch';
 import LiveBadge from '@/components/LiveBadge';
 import { f2, pct } from '@/components/fmt';
@@ -16,7 +17,7 @@ const val = (r: ScanRow, k: Key): number | string => {
   switch (k) { case 'oi': return r.ctx.oi?.oiChgPct ?? -999; case 'htf': return r.ctx.htf?.align ?? -9; case 'pcr': return r.ctx.walls?.pcr ?? -1; case 'symbol': return r.symbol; case 'dist': return r.zone?.distATR ?? 99; case 'rr': return r.plan?.rr ?? -1; case 'changePct': return r.changePct ?? 0; default: return r[k] as number; }
 };
 export default function XrayClient({ initial = null }: { initial?: ScanResult | null }) {
-  const [tf, setTf] = useState<Timeframe>('15m');
+  const [tf, setTf] = useTimeframe();
   const { data, error, loading } = useScan(tf, initial);
   const [q, setQ] = useState('');
   const [bias, setBias] = useState<'all' | 'bullish' | 'bearish' | 'neutral'>('all');

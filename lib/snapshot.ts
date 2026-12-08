@@ -32,17 +32,17 @@ export const getScan = (tf: Timeframe) => viaCache<ScanResult>(['scan', tf], tf 
 export const initialScan = (tf: Timeframe, waitMs = 450) => within(getScan(tf), waitMs);
 
 // ---------- homepage hero (#1 setup + chart) ----------
-export type Top = { row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
-export const getTop = () => viaCache<Top>(['top'], 30, async () => {
-  const s = await getScan('15m');
+export type Top = { tf: Timeframe; row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
+export const getTop = (tf: Timeframe = '15m') => viaCache<Top>(['top', tf], tf === '1d' ? 120 : 30, async () => {
+  const s = await getScan(tf);
   const row = s.rows.filter(x => x.bias !== 'neutral' && !x.choppy && x.zone && !x.ctx.flags.ban).sort((a, b) => b.rank - a.rank)[0] ?? null;
-  if (!row) return { row: null, candles: [], analysis: null, at: s.at };
+  if (!row) return { tf, row: null, candles: [], analysis: null, at: s.at };
   const inst = await findSymbol(row.symbol);
-  const r = inst ? await analyzeSymbol(inst, '15m') : null;
+  const r = inst ? await analyzeSymbol(inst, tf) : null;
   const a = r?.analysis ? { ...r.analysis, planLevels: [], ema20Series: [], ema50Series: [] } : null;
-  return { row, candles: (r?.candles ?? []).slice(-120), analysis: a, at: s.at };
+  return { tf, row, candles: (r?.candles ?? []).slice(-120), analysis: a, at: s.at };
 });
-export const initialTop = (waitMs = 450) => within(getTop(), waitMs);
+export const initialTop = (tf: Timeframe = '15m', waitMs = 450) => within(getTop(tf), waitMs);
 
 // ---------- per-symbol chart ----------
 export type ChartPayload = Awaited<ReturnType<typeof buildChart>>;

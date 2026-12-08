@@ -31,5 +31,5 @@ export default async function Page({ params, searchParams }: PageProps) {
   const requestedTf = Array.isArray(query.tf) ? query.tf[0] : query.tf;
   const tf = isTimeframe(requestedTf) ? requestedTf : '15m';
   const initial = await initialChart(sym, tf);
-  return <ChartClient key={sym} symbol={sym} initialTf={tf} initial={initial} />;
+  return <ChartClient key={sym} symbol={sym} initialTf={tf} syncTimeframe={isTimeframe(requestedTf)} initial={initial} />;
 }

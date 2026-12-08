@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ScanResult, Timeframe } from '@/lib/types';
 import { isMarketOpen } from '@/lib/time';
+import { useTimeframe } from './TimeframeProvider';
 
 /**
  * Shared scan store: every component asking for the same timeframe shares ONE request
@@ -9,6 +10,12 @@ import { isMarketOpen } from '@/lib/time';
  */
 type Entry = { data: ScanResult | null; error: string | null; loading: boolean; retryAt: number; inflight: Promise<void> | null; subs: Set<() => void>; timer: ReturnType<typeof setInterval> | null };
 const store = new Map<Timeframe, Entry>();
+
+function isScanFor(value: unknown, tf: Timeframe): value is ScanResult {
+  if (!value || typeof value !== 'object') return false;
+  const scan = value as Partial<ScanResult>;
+  return scan.tf === tf && Number.isFinite(scan.at) && Array.isArray(scan.rows);
+}
 
 function entry(tf: Timeframe): Entry {
   let e = store.get(tf);
@@ -24,15 +31,19 @@ function load(tf: Timeframe): Promise<void> {
   e.inflight = (async () => {
     try {
       const r = await fetch(`/api/scan?tf=${tf}`);
-      const j = await r.json().catch(() => ({}));
+      const body: unknown = await r.json().catch(() => null);
       if (!r.ok) {
         const seconds = Number(r.headers.get('Retry-After'));
         e.retryAt = Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 30000);
-        throw new Error(j.error || 'Market data is temporarily unavailable.');
+        const message = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
+          ? body.error
+          : 'Market data is temporarily unavailable.';
+        throw new Error(message);
       }
-      e.data = j; e.error = null;
+      if (!isScanFor(body, tf)) throw new Error(`Market data response did not match the selected ${tf.toUpperCase()} timeframe.`);
+      e.data = body; e.error = null;
       e.retryAt = 0;
-      try { localStorage.setItem(`stoclio:scan:${tf}`, JSON.stringify(j)); } catch { /* storage full or disabled */ }
+      try { localStorage.setItem(`stoclio:scan:${tf}`, JSON.stringify(body)); } catch { /* storage full or disabled */ }
     } catch (err) {
       if (e.retryAt <= Date.now()) e.retryAt = Date.now() + 30000;
       e.error = err instanceof Error ? err.message : 'Market data is temporarily unavailable.';
@@ -44,7 +55,7 @@ function load(tf: Timeframe): Promise<void> {
 
 /** Seed the shared store with server-rendered data (called during render; safe & idempotent). */
 export function seedScan(tf: Timeframe, data: ScanResult | null | undefined) {
-  if (!data) return;
+  if (!data || data.tf !== tf) return;
   const e = entry(tf);
   if (!e.data || e.data.at < data.at) { e.data = data; e.loading = false; e.error = null; }
 }
@@ -59,7 +70,7 @@ function restore(tf: Timeframe) {
     const raw = localStorage.getItem(`stoclio:scan:${tf}`);
     if (!raw) return;
     const d = JSON.parse(raw) as ScanResult;
-    if (d && Array.isArray(d.rows) && Date.now() - d.at < 3 * 86400000) { e.data = d; e.loading = false; notify(e); }
+    if (isScanFor(d, tf) && d.at <= Date.now() && Date.now() - d.at < 3 * 86400000) { e.data = d; e.loading = false; notify(e); }
   } catch { /* ignore */ }
 }
 
@@ -68,6 +79,7 @@ export const ScanSeedContext = createContext<ScanResult | null>(null);
 
 export function useScan(tf: Timeframe, initial?: ScanResult | null) {
   const ctx = useContext(ScanSeedContext);
+  const [, , hydrated] = useTimeframe();
   const init = initial && initial.tf === tf ? initial : ctx && ctx.tf === tf ? ctx : null;
   if (typeof window === 'undefined') {
     // server render: never read the shared module store (it may hold another request's data)
@@ -76,6 +88,7 @@ export function useScan(tf: Timeframe, initial?: ScanResult | null) {
   seedScan(tf, init);
   const [, force] = useState(0);
   useEffect(() => {
+    if (!hydrated) return;
     const e = entry(tf);
     const sub = () => force(x => x + 1);
     e.subs.add(sub);
@@ -84,7 +97,7 @@ export function useScan(tf: Timeframe, initial?: ScanResult | null) {
     if (!e.timer) e.timer = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(tf); }, 5000);
     force(x => x + 1);
     return () => { e.subs.delete(sub); if (!e.subs.size && e.timer) { clearInterval(e.timer); e.timer = null; } };
-  }, [tf]);
+  }, [tf, hydrated]);
   const e = entry(tf);
   return { data: e.data, error: e.error, loading: e.loading && !e.data, reload: () => load(tf) };
 }

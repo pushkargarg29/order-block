@@ -7,6 +7,7 @@ import { P, hexRgb, proj, rot, rgba, type V3, type View } from './engine';
 import { useOrbit } from './useOrbit';
 import Controls3D from './Controls';
 import TfSwitch from '../TfSwitch';
+import { useTimeframe } from '../TimeframeProvider';
 import LiveBadge from '../LiveBadge';
 import { f2, pct } from '../fmt';
 
@@ -29,7 +30,7 @@ function globePoint(row: ScanRow): V3 {
 }
 
 export default function MarketGlobe() {
-  const [tf, setTf] = useState<Timeframe>('15m');
+  const [tf, setTf] = useTimeframe();
   const [filter, setFilter] = useState<PointFilter>('all');
   const { data, error, loading } = useScan(tf);
   const router = useRouter();

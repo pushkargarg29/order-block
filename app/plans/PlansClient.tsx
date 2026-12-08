@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import type { ScanResult } from '@/lib/types';
 import { useMemo, useState } from 'react';
-import type { ScanRow, Timeframe } from '@/lib/types';
+import type { ScanRow } from '@/lib/types';
 import { useScan, useLiveQuotes } from '@/components/useScan';
+import { useTimeframe } from '@/components/TimeframeProvider';
 import TfSwitch from '@/components/TfSwitch';
 import LiveBadge from '@/components/LiveBadge';
 import { ModelBadge, RegimeBar, ScoreDetails, EnrichmentCoverage, ScanDiagnostics } from '@/components/Context';
@@ -13,7 +14,7 @@ import { planReadiness, planStatusMessage } from '@/lib/plan-status';
 type Sort = 'rank' | 'score' | 'dist' | 'rr' | 'risk' | 'symbol';
 
 export default function PlansClient({ initial = null }: { initial?: ScanResult | null }) {
-  const [tf, setTf] = useState<Timeframe>('15m');
+  const [tf, setTf] = useTimeframe();
   const { data, error, loading } = useScan(tf, initial);
   const [side, setSide] = useState<'all' | 'bull' | 'bear'>('all');
   const [atEntry, setAtEntry] = useState(false);

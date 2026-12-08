@@ -86,7 +86,7 @@ export default async function Home() {
       </div>
 
       <ScrollReveal className="container section">
-        <span className="pill center-pill"><span className="live-dot" /> Market leaders · 15-minute timeframe</span>
+        <span className="pill center-pill"><span className="live-dot" /> Market leaders · selected timeframe</span>
         <h2>Highest-ranked <span className="grad">NSE setups</span></h2>
         <p className="sub">Ranked by quantitative score and proximity to the order block. Select any security to open its detailed analysis.</p>
         <LiveLeaders />
@@ -94,7 +94,7 @@ export default async function Home() {
       </ScrollReveal>
 
       <ScrollReveal className="container section">
-        <span className="pill center-pill"><span className="live-dot" /> NSE market globe · live 15-minute scan</span>
+        <span className="pill center-pill"><span className="live-dot" /> NSE market globe · live scan</span>
         <h2>One live globe. <span className="grad">The whole market.</span></h2>
         <p className="sub">Each point represents an active NSE F&amp;O stock. Latitude tracks directional score, color shows bias, and point size reflects setup strength. Rotate, filter by direction and timeframe, or open a chart.</p>
         <div className="card glass market-globe-card"><MarketGlobe /></div>

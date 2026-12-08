@@ -12,28 +12,33 @@ import { cachedChart, prefetchChart, rememberChart } from '@/components/chartCac
 import { ScoreBreakdown, OiPanel, HtfPanel, RegimePanel, WallsPanel, CtxChips, RegimeBar, ModelBadge } from '@/components/Context';
 import BacktestPanel from '@/components/BacktestPanel';
 import StockSearch from '@/components/StockSearch';
+import { useTimeframe } from '@/components/TimeframeProvider';
 import { planReadiness, planStatusMessage } from '@/lib/plan-status';
 
 type Resp = { symbol: string; name: string; lot: number; tf: Timeframe; candles: Candle[]; analysis: Analysis | null; ctx: Context | null; regime: RegimeInfo | null;
   model: { fitted: boolean; trainedAt: string | null }; quote: { ltp: number; changePct: number; receivedAt: number } | null; at: number };
 
-export default function ChartClient({ symbol, initialTf, initial = null }: { symbol: string; initialTf: Timeframe; initial?: Resp | null }) {
-  const [tf, setTf] = useState<Timeframe>(initialTf);
+export default function ChartClient({ symbol, initialTf, syncTimeframe, initial = null }: { symbol: string; initialTf: Timeframe; syncTimeframe: boolean; initial?: Resp | null }) {
+  const [selectedTf, setTf, hydrated] = useTimeframe();
+  const tf = hydrated ? selectedTf : initialTf;
   const [d, setD] = useState<Resp | null>(initial);
   const [err, setErr] = useState<string | null>(null);
   const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true });
   const [view3d, setView3d] = useState(false);
   const router = useRouter();
 
-  useEffect(() => { setTf(initialTf); }, [initialTf]);
+  useEffect(() => { if (syncTimeframe) setTf(initialTf); }, [initialTf, syncTimeframe, setTf]);
 
   useEffect(() => {
+    if (!hydrated) return;
     let stop = false;
     const show = (j: Resp) => { if (!stop) { setD(j); setErr(null); rememberChart(symbol, tf, j, j.at); } };
     const load = async (preferCache: boolean) => {
       try {
         const hit = preferCache ? cachedChart<Resp>(symbol, tf) : null;
-        show(await (hit ?? prefetchChart(symbol, tf).then(x => x as Resp)));
+        const payload = await (hit ?? prefetchChart(symbol, tf).then(x => x as Resp));
+        if (payload.tf !== tf || payload.symbol !== symbol) throw new Error('Chart response did not match the selected symbol and timeframe.');
+        show(payload);
       } catch (e) { if (!stop) setErr((e as Error).message); }
     };
     const fromServer = initial && initial.symbol === symbol && initial.tf === tf;
@@ -45,7 +50,7 @@ export default function ChartClient({ symbol, initialTf, initial = null }: { sym
     }
     const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, tf === '1d' ? 5000 : 15000);
     return () => { stop = true; clearInterval(id); };
-  }, [symbol, tf]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [symbol, tf, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const a = d?.analysis ?? null;
   const biasPill = a ? (a.bias === 'bullish' ? 'bullp' : a.bias === 'bearish' ? 'bearp' : 'neutp') : 'neutp';

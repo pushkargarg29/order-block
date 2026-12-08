@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { ScanResult } from '@/lib/types';
 import { useMemo, useState } from 'react';
 import type { ScanRow, Timeframe } from '@/lib/types';
+import { useTimeframe } from '@/components/TimeframeProvider';
 import { useLiveQuotes, useScan } from '@/components/useScan';
 import TfSwitch from '@/components/TfSwitch';
 import LiveBadge from '@/components/LiveBadge';
@@ -37,7 +38,7 @@ function Tile({ r, i, side, live, tf }: { r: ScanRow; i: number; side: 'bull' | 
 }
 
 export default function BoardClient({ initial = null }: { initial?: ScanResult | null }) {
-  const [tf, setTf] = useState<Timeframe>('15m');
+  const [tf, setTf] = useTimeframe();
   const [view3d, setView3d] = useState(true);
   const { data, error, loading } = useScan(tf, initial);
   const router = useRouter();
