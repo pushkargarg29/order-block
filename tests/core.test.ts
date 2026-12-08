@@ -7,11 +7,27 @@ import { BT_HISTORY, HTF_MAP, isDailyPlanTimeExit, isPlanEntryValid, isZoneAvail
 import { planReadiness } from '../lib/plan-status';
 import { hasMarketSessionStartedToday } from '../lib/time';
 import { patchLast } from '../lib/upstox';
+import { applyLiveCandle, decodeUpstoxFeed } from '../lib/upstox-feed';
 import { TIMEFRAMES, type Candle, type Zone } from '../lib/types';
 
 const candle = (i: number, o: number, h: number, l: number, c: number, v = 100): Candle => ({
   t: i * 60_000, o, h, l, c, v
 });
+const joinBytes = (...parts: number[][]) => parts.flat();
+const encodeVarint = (input: number) => {
+  const out: number[] = [];
+  let value = BigInt(input);
+  while (value > 0x7fn) { out.push(Number(value & 0x7fn) | 0x80); value >>= 7n; }
+  out.push(Number(value));
+  return out;
+};
+const protoVarint = (n: number, value: number) => [...encodeVarint(n << 3), ...encodeVarint(value)];
+const protoBytes = (n: number, value: number[]) => [...encodeVarint((n << 3) | 2), ...encodeVarint(value.length), ...value];
+const protoDouble = (n: number, value: number) => {
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setFloat64(0, value, true);
+  return [...encodeVarint((n << 3) | 1), ...bytes];
+};
 
 test('intraday session data is only requested after the NSE session starts on weekdays', () => {
   assert.equal(hasMarketSessionStartedToday(new Date('2026-11-16T03:44:00.000Z')), false);
@@ -94,6 +110,33 @@ test('a 56-calendar-day five-minute history supplies enough 4-hour bars for anal
     for (let i = 0; i < 75; i++) bars[bars.length - 75 + i].t = sessionOpen + i * 5 * 60_000;
   }
   assert.ok(resample(bars, intradayBucket(4 * 60 * 60_000)).length >= 60);
+});
+
+test('Upstox V3 protobuf LTPC messages decode live prices and timestamps', () => {
+  const tradeAt = Date.parse('2026-11-18T04:30:12.000Z');
+  const receivedAt = tradeAt + 250;
+  const ltpc = joinBytes(protoDouble(1, 151.25), protoVarint(2, tradeAt), protoDouble(4, 150));
+  const feed = protoBytes(1, ltpc);
+  const entry = joinBytes(
+    protoBytes(1, [...new TextEncoder().encode('NSE_EQ|INE000000001')]),
+    protoBytes(2, feed)
+  );
+  const response = joinBytes(protoVarint(1, 1), protoBytes(2, entry), protoVarint(3, receivedAt));
+  assert.deepEqual(decodeUpstoxFeed(new Uint8Array(response)), [{
+    key: 'NSE_EQ|INE000000001', ltp: 151.25, cp: 150, tradeAt, receivedAt
+  }]);
+});
+
+test('live trades update or add provisional candles in 1m, 30m and 4h buckets', () => {
+  const open = Date.parse('2026-11-18T09:15:00+05:30');
+  const first: Candle = { t: open, o: 100, h: 101, l: 99, c: 100, v: 50 };
+  assert.deepEqual(applyLiveCandle([first], '1m', { ltp: 102, at: open + 20_000 }), [
+    { ...first, c: 102, h: 102 }
+  ]);
+  const halfHour = applyLiveCandle([first], '30m', { ltp: 103, at: open + 31 * 60_000 });
+  assert.deepEqual(halfHour[1], { t: open + 30 * 60_000, o: 103, h: 103, l: 103, c: 103, v: 0 });
+  const fourHour = applyLiveCandle([first], '4h', { ltp: 104, at: open + 4 * 60 * 60_000 });
+  assert.deepEqual(fourHour[1], { t: open + 4 * 60 * 60_000, o: 104, h: 104, l: 104, c: 104, v: 0 });
 });
 
 test('OI classifier distinguishes buildup, unwinding, covering, and neutral readings', () => {

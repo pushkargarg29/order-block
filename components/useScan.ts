@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ScanResult, Timeframe } from '@/lib/types';
 import { isMarketOpen } from '@/lib/time';
 import { useTimeframe } from './TimeframeProvider';
+import { getLiveQuote, subscribeLiveQuotes, type LiveQuote } from './marketFeedStore';
 
 /**
  * Shared scan store: every component asking for the same timeframe shares ONE request
@@ -106,28 +107,53 @@ export function useScan(tf: Timeframe, initial?: ScanResult | null) {
 
 /** Polls LTP for a set of symbols every 5s during market hours */
 export function useLiveQuotes(symbols: string[]) {
-  const [q, setQ] = useState<Record<string, { ltp: number; changePct: number }>>({});
+  const [q, setQ] = useState<Record<string, LiveQuote>>({});
   const key = Array.from(new Set(symbols)).join(',');
   useEffect(() => {
     if (!key) return;
     let stop = false;
+    const watched = key.split(',');
+    const syncStream = () => {
+      const live: Record<string, LiveQuote> = {};
+      for (const symbol of watched) {
+        const quote = getLiveQuote(symbol);
+        if (quote) live[symbol] = quote;
+      }
+      if (!stop && Object.keys(live).length) setQ(previous => ({ ...previous, ...live }));
+    };
+    const unsubscribe = subscribeLiveQuotes(watched, syncStream);
+    syncStream();
     const tick = async () => {
       if (document.visibilityState !== 'visible') return;
       try {
-        const symbols = key.split(',');
-        const chunks = Array.from({ length: Math.ceil(symbols.length / 100) }, (_, i) => symbols.slice(i * 100, (i + 1) * 100));
-        const results = await Promise.all(chunks.map(async chunk => {
+        const chunks = Array.from({ length: Math.ceil(watched.length / 100) }, (_, i) => watched.slice(i * 100, (i + 1) * 100));
+        const results = await Promise.all(chunks.map(async (chunk): Promise<Record<string, LiveQuote>> => {
           const r = await fetch(`/api/quotes?symbols=${encodeURIComponent(chunk.join(','))}`);
           if (!r.ok) return {};
           const j = await r.json();
-          return j.quotes || {};
+          const quotes = j.quotes && typeof j.quotes === 'object' ? j.quotes as Record<string, { ltp?: number; changePct?: number }> : {};
+          const receivedAt = Number(j.at) || Date.now();
+          return Object.fromEntries(Object.entries(quotes).flatMap(([symbol, quote]) =>
+            Number.isFinite(quote.ltp) && Number.isFinite(quote.changePct)
+              ? [[symbol, { ltp: quote.ltp as number, changePct: quote.changePct as number, receivedAt }]]
+              : [])) as Record<string, LiveQuote>;
         }));
-        if (!stop) setQ(Object.assign({}, ...results));
+        if (!stop) setQ(previous => {
+          const next = { ...previous };
+          for (const [symbol, quote] of Object.entries(Object.assign({}, ...results) as Record<string, LiveQuote>)) {
+            if (!next[symbol] || quote.receivedAt >= next[symbol].receivedAt) next[symbol] = quote;
+          }
+          for (const symbol of watched) {
+            const quote = getLiveQuote(symbol);
+            if (quote && (!next[symbol] || quote.receivedAt >= next[symbol].receivedAt)) next[symbol] = quote;
+          }
+          return next;
+        });
       } catch { /* ignore */ }
     };
     tick();
     const id = setInterval(() => { if (isMarketOpen()) tick(); }, 5000);
-    return () => { stop = true; clearInterval(id); };
+    return () => { stop = true; clearInterval(id); unsubscribe(); };
   }, [key]);
   return q;
 }

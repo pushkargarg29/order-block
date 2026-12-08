@@ -78,7 +78,7 @@ function dayHistory(key: string, unit: 'minutes' | 'days', interval: number, day
 export function getToday1m(key: string): Promise<Candle[]> {
   if (!hasMarketSessionStartedToday()) return Promise.resolve([]);
   const id = `intra1:${key}:${istDate()}`;
-  const cacheTtl = isMarketOpen() ? 60000 : 1800000;
+  const cacheTtl = isMarketOpen() ? 15000 : 1800000;
   return memo(id, cacheTtl, () => sharedData(id, Math.ceil(cacheTtl / 1000), async () =>
     parse(await get('intraday', `/v3/historical-candle/intraday/${enc(key)}/minutes/1`))));
 }
@@ -87,7 +87,7 @@ export function getToday1m(key: string): Promise<Candle[]> {
 export function getToday5m(key: string, ttl = 240000): Promise<Candle[]> {
   if (!hasMarketSessionStartedToday()) return Promise.resolve([]);
   const id = `intra5:${key}:${istDate()}`;
-  const cacheTtl = isMarketOpen() ? ttl : 1800000;
+  const cacheTtl = isMarketOpen() ? Math.min(ttl, 60000) : 1800000;
   return memo(id, cacheTtl, () => sharedData(id, Math.ceil(cacheTtl / 1000), async () =>
     parse(await get('intraday', `/v3/historical-candle/intraday/${enc(key)}/minutes/5`))));
 }
@@ -172,6 +172,19 @@ export async function getQuotes(keys: string[], ttl = 4000): Promise<Map<string,
     const rows = await sharedData(id, Math.max(1, Math.ceil(ttl / 1000)), async () => Array.from((await fetchQuotes(sorted)).values()));
     return new Map(rows.map(quote => [quote.key, quote]));
   });
+}
+
+/** Short-lived authorized URL for the browser's Upstox V3 market-data connection. */
+export async function getMarketFeedUrl(): Promise<string> {
+  const raw = await get('marketfeed', '/v3/feed/market-data-feed/authorize');
+  const value = raw?.data?.authorized_redirect_uri;
+  if (typeof value !== 'string') throw new UpstoxError('Upstox did not return a market-feed URL.', 502);
+  let url: URL;
+  try { url = new URL(value); } catch { throw new UpstoxError('Upstox returned an invalid market-feed URL.', 502); }
+  if (url.protocol !== 'wss:' || !/(^|\.)upstox\.com$/i.test(url.hostname)) {
+    throw new UpstoxError('Upstox returned an untrusted market-feed URL.', 502);
+  }
+  return url.toString();
 }
 
 /** Monthly option chain → OI walls, PCR, max pain, ATM IV. Cached 10 min. */

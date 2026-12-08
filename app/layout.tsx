@@ -7,6 +7,7 @@ import Prefetcher from '@/components/Prefetcher';
 import TermsAcceptanceGate from '@/components/TermsAcceptanceGate';
 import ScrollProgress from '@/components/ScrollProgress';
 import TimeframeProvider from '@/components/TimeframeProvider';
+import MarketFeedProvider from '@/components/MarketFeedProvider';
 import { getSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -25,11 +26,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <TermsAcceptanceGate>
           <TimeframeProvider>
-            <ScrollProgress />
-            <Navbar />
-            <main>{children}</main>
-            <Footer />
-            <Prefetcher />
+            <MarketFeedProvider>
+              <ScrollProgress />
+              <Navbar />
+              <main>{children}</main>
+              <Footer />
+              <Prefetcher />
+            </MarketFeedProvider>
           </TimeframeProvider>
         </TermsAcceptanceGate>
       </body>

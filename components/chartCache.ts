@@ -4,12 +4,12 @@ type Entry = { at: number; p: Promise<unknown> };
 const cache = new Map<string, Entry>();
 const key = (s: string, tf: string) => `${s}|${tf}`;
 
-export function prefetchChart(symbol: string, tf: string) {
+export function prefetchChart(symbol: string, tf: string, refresh = false) {
   const k = key(symbol, tf), e = cache.get(k);
-  if (e && Date.now() - e.at < 20000) return e.p;
-  const p = fetch(`/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}`)
+  if (!refresh && e && Date.now() - e.at < 20000) return e.p;
+  const p = fetch(`/api/candles?symbol=${encodeURIComponent(symbol)}&tf=${tf}`, { cache: 'no-store' })
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed'); return j; });
-  p.catch(() => cache.delete(k));
+  p.catch(() => { if (cache.get(k)?.p === p) cache.delete(k); });
   cache.set(k, { at: Date.now(), p });
   if (cache.size > 60) cache.delete(cache.keys().next().value as string);
   return p;

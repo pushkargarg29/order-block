@@ -65,5 +65,5 @@ async function buildChart(symbol: string, tf: Timeframe) {
     quote: r.quote, regime: r.regime ? publicRegime(r.regime) : null, model: modelInfo(tf), at: Date.now()
   };
 }
-export const getChart = (symbol: string, tf: Timeframe) => viaCache(['chart', symbol, tf], tf === '1d' ? 60 : 15, () => buildChart(symbol, tf));
+export const getChart = (symbol: string, tf: Timeframe) => viaCache(['chart', symbol, tf], tf === '1d' ? 60 : 5, () => buildChart(symbol, tf));
 export const initialChart = (symbol: string, tf: Timeframe, waitMs = 600) => within(getChart(symbol, tf), waitMs);

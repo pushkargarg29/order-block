@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Analysis, Candle, Timeframe, Context, RegimeInfo } from '@/lib/types';
 import CandleChart from '@/components/CandleChart';
@@ -14,6 +14,9 @@ import BacktestPanel from '@/components/BacktestPanel';
 import StockSearch from '@/components/StockSearch';
 import { useTimeframe } from '@/components/TimeframeProvider';
 import { planReadiness, planStatusMessage } from '@/lib/plan-status';
+import { applyLiveCandle } from '@/lib/upstox-feed';
+import { useLiveQuotes } from '@/components/useScan';
+import { useMarketFeedStatus } from '@/components/marketFeedStore';
 
 type Resp = { symbol: string; name: string; lot: number; tf: Timeframe; candles: Candle[]; analysis: Analysis | null; ctx: Context | null; regime: RegimeInfo | null;
   model: { fitted: boolean; trainedAt: string | null }; quote: { ltp: number; changePct: number; receivedAt: number } | null; at: number };
@@ -26,6 +29,15 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
   const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true });
   const [view3d, setView3d] = useState(false);
   const router = useRouter();
+  const liveQuotes = useLiveQuotes([symbol]);
+  const live = liveQuotes[symbol];
+  const feedStatus = useMarketFeedStatus();
+  const liveIsFresh = !!live && Date.now() - live.receivedAt < 60000;
+  const chartCandles = useMemo(() => {
+    if (!d || d.tf === '1d' || !liveIsFresh || !live) return d?.candles ?? [];
+    return applyLiveCandle(d.candles, d.tf, { ltp: live.ltp, at: live.tradeAt ?? live.receivedAt });
+  }, [d, live, liveIsFresh]);
+  const currentQuote = liveIsFresh ? live : d?.quote;
 
   useEffect(() => { if (syncTimeframe) setTf(initialTf); }, [initialTf, syncTimeframe, setTf]);
 
@@ -36,7 +48,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
     const load = async (preferCache: boolean) => {
       try {
         const hit = preferCache ? cachedChart<Resp>(symbol, tf) : null;
-        const payload = await (hit ?? prefetchChart(symbol, tf).then(x => x as Resp));
+        const payload = await (preferCache && hit ? hit : prefetchChart(symbol, tf, !preferCache).then(x => x as Resp));
         if (payload.tf !== tf || payload.symbol !== symbol) throw new Error('Chart response did not match the selected symbol and timeframe.');
         show(payload);
       } catch (e) { if (!stop) setErr((e as Error).message); }
@@ -48,14 +60,15 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
       if (!hit) setD(prev => (prev && prev.symbol === symbol ? prev : null)); // keep the old chart visible while switching timeframe
       load(true);
     }
-    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, tf === '1m' || tf === '5m' || tf === '1d' ? 5000 : 15000);
+    const refreshMs = tf === '1m' ? 5000 : tf === '1d' ? 60000 : 15000;
+    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, refreshMs);
     return () => { stop = true; clearInterval(id); };
   }, [symbol, tf, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const a = d?.analysis ?? null;
   const biasPill = a ? (a.bias === 'bullish' ? 'bullp' : a.bias === 'bearish' ? 'bearp' : 'neutp') : 'neutp';
-  const planState = a?.plan ? planReadiness(a.plan, d?.quote?.ltp ?? a.last) : null;
-  const entryStatus = a?.plan ? planStatusMessage(a.plan, d?.quote?.ltp ?? a.last) : '';
+  const planState = a?.plan ? planReadiness(a.plan, currentQuote?.ltp ?? a.last) : null;
+  const entryStatus = a?.plan ? planStatusMessage(a.plan, currentQuote?.ltp ?? a.last) : '';
 
   return (
     <div className="container">
@@ -63,7 +76,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <h1>{symbol}</h1>
-            {d?.quote && <><span className="mono" style={{ fontSize: 22 }}>{f2(d.quote.ltp)}</span><span className={`mono ${d.quote.changePct >= 0 ? 'bull' : 'bear'}`}>{pct(d.quote.changePct)}</span></>}
+            {currentQuote && <><span className="mono" style={{ fontSize: 22 }}>{f2(currentQuote.ltp)}</span><span className={`mono ${currentQuote.changePct >= 0 ? 'bull' : 'bear'}`}>{pct(currentQuote.changePct)}</span></>}
             {a && <span className={`pill ${biasPill}`}>{a.bias.toUpperCase()} · Score {a.score}</span>}
             {d && <ModelBadge fitted={d.model.fitted} trainedAt={d.model.trainedAt} />}
           </div>
@@ -82,7 +95,8 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
 
       <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--line)', alignItems: 'center' }}>
-          <LiveBadge at={d?.quote ? d.quote.receivedAt ?? d.at : null} coverage={d ? (d.quote ? 1 : 0) : undefined} coverageScope="this symbol" sampleLabel="Quote sampled" />
+          <LiveBadge at={currentQuote ? currentQuote.receivedAt ?? d?.at : null} coverage={d ? (currentQuote ? 1 : 0) : undefined} coverageScope="this symbol" sampleLabel="Quote sampled" />
+          <span className="dim" title="Upstox V3 live price stream">{feedStatus === 'connected' ? 'WebSocket live' : feedStatus === 'connecting' ? 'Connecting live feed…' : feedStatus === 'reconnecting' ? 'Reconnecting live feed…' : 'Live stream off-hours'}</span>
           <div className="seg" role="tablist" aria-label="Chart view">
             <button type="button" className={!view3d ? 'on' : ''} onClick={() => setView3d(false)} aria-selected={!view3d} role="tab">2D</button>
             <button type="button" className={view3d ? 'on' : ''} onClick={() => setView3d(true)} aria-selected={view3d} role="tab">3D</button>
@@ -95,7 +109,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
             </label>
           ))}
         </div>
-        {d && view3d ? <Chart3D candles={d.candles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={d.candles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
+        {d && view3d ? <Chart3D candles={chartCandles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={chartCandles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
         <div className="legend">
           <span><i style={{ background: 'rgba(52,211,153,.35)', border: '1px solid #34d399' }} />Bullish order block</span>
           <span><i style={{ background: 'rgba(248,113,113,.35)', border: '1px solid #f87171' }} />Bearish order block</span>

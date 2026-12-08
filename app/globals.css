@@ -1053,3 +1053,35 @@ input[type="checkbox"],input[type="radio"]{accent-color:#d4d4d8}
   .hero-preview-fallback{min-height:145px;padding:18px;gap:11px}
 }
 @media(prefers-reduced-motion:reduce){.hero-preview-fallback,.hero-preview-arrow{transition:none!important}}
+
+/* Keep shared controls and the market globe readable without horizontal page overflow. */
+@media(max-width:760px){
+  .nav-in{column-gap:12px}
+  .nav .nav-stock-search{flex:1 1 100%;width:100%;min-width:0}
+  .market-globe,.market-globe-header,.market-globe-timeframe,.market-globe-filters,.market-globe-aside{min-width:0;max-width:100%}
+  .market-globe-timeframe{align-items:stretch;flex-direction:column;gap:8px}
+  .market-globe-timeframe .tf-switch{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    width:100%;
+    overflow:visible;
+  }
+  .market-globe-timeframe .tf-switch button{min-width:0;padding:7px 8px}
+  .market-globe-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .market-globe-filters button{justify-content:space-between;min-width:0;width:100%}
+  .market-globe-count{grid-column:1/-1;margin:4px 0 0}
+  .market-globe-stat{min-width:0;overflow-wrap:anywhere}
+  .market-globe-stat p{overflow-wrap:anywhere}
+  .market-globe-index>div{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+  .toolbar>*{min-width:0;max-width:100%}
+  .toolbar .tf-switch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 100%;width:100%;overflow:visible}
+  .toolbar .tf-switch button{min-width:0;padding:7px 8px}
+}
+@media(max-width:400px){
+  .nav-in{column-gap:10px}
+  .market-globe-card{padding:12px}
+  .market-globe-stage{height:300px}
+  .market-globe-aside{grid-template-columns:1fr}
+  .market-globe-index{grid-column:auto}
+  .market-globe-legend{grid-column:auto}
+}
