@@ -56,14 +56,14 @@ export async function analyzeSymbol(inst: Instrument, tf: Timeframe) {
   ]);
   if (!s) return { candles: [] as Candle[], analysis: null, ctx: null, quote: q ?? null, regime };
   const [oi, walls] = await Promise.all([
-    oiFor(inst, inst.futKey ? quotes.get(inst.futKey) : undefined).catch(error => {
+    inst.futKey ? oiFor(inst, quotes.get(inst.futKey)).catch(error => {
       console.error('[stoclio] chart open-interest enrichment failed', { symbol: inst.symbol, error });
       return null;
-    }),
-    getOptionWalls(inst.key).catch(error => {
+    }) : Promise.resolve(null),
+    inst.futKey ? getOptionWalls(inst.key).catch(error => {
       console.error('[stoclio] chart option-chain enrichment failed', { symbol: inst.symbol, error });
       return null;
-    })
+    }) : Promise.resolve(null)
   ]);
   const { a, ctx } = await stage2(s, tf, regime, { oi, walls });
   return { candles: s.candles, analysis: a, ctx, quote: q ?? null, regime };

@@ -1,4 +1,4 @@
-import { TIMEFRAMES, type Analysis, type Candle, type Context, type Timeframe } from './types';
+import { TIMEFRAMES, type Analysis, type Candle, type Context, type ScanResult, type Timeframe } from './types';
 import { fmtIST } from './time';
 
 type InsightAnalysis = Pick<Analysis,
@@ -33,8 +33,14 @@ const matches = (question: string, terms: RegExp) => terms.test(question.toLower
 const price = (value: number) => value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (value: number, digits = 2) => `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
 const direction = (value: number) => value > 0 ? 'above' : value < 0 ? 'below' : 'at';
+export const isMarketScanQuestion = (question: string) =>
+  matches(question, /\b(top|best|strongest|leading|ranked|ranking)\b/) &&
+  matches(question, /\b(stocks?|shares?|equities|setups|scrips?)\b/);
 
 function generalAnswer(question: string): string {
+  if (isMarketScanQuestion(question)) {
+    return 'I can rank qualifying setups across the active NSE F&O universe. Choose a timeframe and ask for the top stocks; results use Stoclio’s current scan and may take longer on a cold refresh.';
+  }
   if (matches(question, /\b(score|scores|scoring|rank|model|probability)\b/)) {
     return 'Stoclio combines price structure, directional bias, order-block proximity, and available market context to rank setups. The 0–100 score is a relative ranking, not a probability or a forecast. A model estimate is shown separately and is not guaranteed to be calibrated.';
   }
@@ -45,6 +51,27 @@ function generalAnswer(question: string): string {
     return 'For an active F&O symbol, Stoclio AI can explain available futures open-interest buildup, option-chain walls, put/call ratio, max pain, and how reported context affected the setup score. These values may be unavailable or delayed; the answer identifies missing fields rather than filling them in.';
   }
   return 'I’m Stoclio’s market-analysis assistant. Enter an active F&O symbol to explore its setup, technical indicators, support and resistance, market structure, multi-timeframe alignment, derivatives context, and data freshness. I explain Stoclio data; I do not provide personalized trade recommendations.';
+}
+
+function marketScanAnswer(question: string, scan: Pick<ScanResult, 'tf' | 'at' | 'total' | 'scanned' | 'rows'>): string {
+  const side = matches(question, /\b(bullish|bull|long)\b/) ? 'bullish'
+    : matches(question, /\b(bearish|bear|short)\b/) ? 'bearish' : null;
+  const requested = Number(question.match(/\btop\s+(\d{1,2})\b/i)?.[1] ?? 5);
+  const limit = Math.max(1, Math.min(10, requested));
+  const rows = scan.rows.filter(row =>
+    !row.choppy && row.zone && !row.ctx.flags.ban && row.bias !== 'neutral' && (!side || row.bias === side)
+  ).slice(0, limit);
+  const heading = `Top ${limit} ${side ? `${side} ` : ''}qualifying NSE F&O setups · ${scan.tf.toUpperCase()} · scan ${scan.scanned}/${scan.total} · ${fmtIST(scan.at, true)} IST`;
+  if (!rows.length) {
+    return `${heading}\nNo qualifying setups were found in this scan. Try another timeframe or check again after the next data refresh. This is a market scan, not a trade recommendation.`;
+  }
+  const list = rows.map((row, index) => {
+    const zone = row.zone
+      ? ` · ${row.bias === 'bullish' ? 'demand' : 'supply'} ${price(row.zone.bottom)}–${price(row.zone.top)}`
+      : '';
+    return `${index + 1}. ${row.symbol} · ${row.bias} · rank ${row.rank} · score ${row.score}/100 · ₹${price(row.ltp)}${zone}`;
+  });
+  return [heading, ...list, 'Ranked by Stoclio setup score and order-block proximity. Ranking is not a forecast or personalized recommendation.'].join('\n');
 }
 
 function setupSection(snapshot: InsightSnapshot, analysis: InsightAnalysis): string[] {
@@ -169,7 +196,12 @@ function freshnessSection(snapshot: InsightSnapshot): string[] {
   return lines;
 }
 
-export function answerStoclioAI(question: string, snapshot?: InsightSnapshot | null): string {
+export function answerStoclioAI(
+  question: string,
+  snapshot?: InsightSnapshot | null,
+  scan?: Pick<ScanResult, 'tf' | 'at' | 'total' | 'scanned' | 'rows'> | null
+): string {
+  if (scan && isMarketScanQuestion(question)) return marketScanAnswer(question, scan);
   if (!snapshot) return generalAnswer(question);
   const { candles, analysis } = snapshot;
   if (!candles.length) return `${snapshot.symbol} · ${snapshot.tf.toUpperCase()}: no candles are available to analyze right now. Try again after data refreshes.`;

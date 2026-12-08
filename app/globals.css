@@ -1197,7 +1197,8 @@ input[type="checkbox"],input[type="radio"]{accent-color:#d4d4d8}
 .stoclio-ai-symbol-options li button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:9px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left}
 .stoclio-ai-symbol-options li button:hover{background:rgba(255,255,255,.08)}
 .stoclio-ai-symbol-options li button b{font-size:12px}
-.stoclio-ai-symbol-options li button span{overflow:hidden;color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.stoclio-ai-symbol-options li button span{min-width:0;flex:1;overflow:hidden;color:var(--muted);font-size:11px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.stoclio-ai-symbol-options li button small{flex:0 0 auto;padding:2px 5px;border:1px solid var(--line);border-radius:5px;color:var(--dim);font-size:9px}
 .stoclio-ai-symbol-empty,.stoclio-ai-symbol-hint{padding:9px;color:var(--dim);font-size:11px;line-height:1.45}
 .stoclio-ai-symbol-hint{padding:0 14px 8px}
 .stoclio-ai-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow:auto;padding:14px}

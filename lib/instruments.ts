@@ -22,21 +22,29 @@ async function load(): Promise<Instrument[]> {
     const better = !cur || (exp >= cutoff && (cur.exp < cutoff || exp < cur.exp)) || (cur.exp < cutoff && exp > cur.exp);
     if (better) fut.set(r.underlying_key, { symbol: r.underlying_symbol || r.asset_symbol, lot: r.lot_size || 0, key: r.instrument_key, exp });
   }
-  const names = new Map<string, { sym: string; name: string }>();
-  for (const r of rows) if (r.segment === 'NSE_EQ' && fut.has(r.instrument_key)) names.set(r.instrument_key, { sym: r.trading_symbol, name: r.name });
-  const list: Instrument[] = [];
-  fut.forEach((v, key) => {
-    const n = names.get(key); const symbol = (n?.sym || v.symbol || '').toUpperCase();
-    if (symbol) list.push({ symbol, name: n?.name || symbol, key, lot: v.lot, futKey: v.key || null, futExpiry: v.exp || null });
-  });
-  list.sort((a, b) => a.symbol.localeCompare(b.symbol));
-  if (list.length < 50) throw new Error('Unexpected instrument master format');
+  const equities = new Map<string, Instrument>();
+  for (const r of rows) {
+    if (r.segment !== 'NSE_EQ' || r.instrument_type !== 'EQ' || typeof r.instrument_key !== 'string' || !r.instrument_key.startsWith('NSE_EQ|')) continue;
+    const symbol = typeof r.trading_symbol === 'string' ? r.trading_symbol.toUpperCase() : '';
+    if (!symbol) continue;
+    const future = fut.get(r.instrument_key);
+    const instrument: Instrument = {
+      symbol, name: typeof r.name === 'string' && r.name ? r.name : symbol, key: r.instrument_key,
+      lot: future?.lot ?? 0, futKey: future?.key ?? null, futExpiry: future?.exp ?? null
+    };
+    const existing = equities.get(symbol);
+    if (!existing || (!existing.futKey && instrument.futKey)) equities.set(symbol, instrument);
+  }
+  const list = Array.from(equities.values()).sort((a, b) => a.symbol.localeCompare(b.symbol));
+  if (list.length < 50 || list.filter(x => x.futKey).length < 50) throw new Error('Unexpected instrument master format');
   return list;
 }
 
-/** All NSE equities with active stock futures (the F&O universe). Cached 6h. */
+/** All active NSE cash equities and their active stock-futures contract, when available. Cached 6h. */
 const loadShared = () => process.env.NEXT_RUNTIME === 'nodejs'
-  ? unstable_cache(load, ['stoclio-universe-v8'], { revalidate: 21600 })()
+  ? unstable_cache(load, ['stoclio-nse-universe-v9'], { revalidate: 21600 })()
   : load();
-export const getFnoUniverse = () => memo('universe', 6 * 3600000, loadShared);
+export const getNseUniverse = () => memo('nse-universe', 6 * 3600000, loadShared);
+export const getFnoUniverse = () => memo('universe', 6 * 3600000, async () => (await getNseUniverse()).filter(i => i.futKey));
+export async function findNseSymbol(symbol: string) { return (await getNseUniverse()).find(i => i.symbol === symbol.toUpperCase()); }
 export async function findSymbol(symbol: string) { return (await getFnoUniverse()).find(i => i.symbol === symbol.toUpperCase()); }

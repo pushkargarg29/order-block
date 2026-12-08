@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!isTimeframe(tf)) return json({ error: 'Invalid timeframe' }, 400);
   try {
     const d = await getChart(symbol, tf);
-    if (!d) return json({ error: 'Symbol is not an active F&O stock' }, 404);
+    if (!d) return json({ error: 'Symbol is not an active NSE equity' }, 404);
     return json(d);
   } catch (e) { return errorResponse(e); }
 }

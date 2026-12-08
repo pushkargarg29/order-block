@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server';
 import { errorResponse, guard, json, SYMBOL_RE } from '@/lib/guard';
 import { isTimeframe } from '@/lib/types';
-import { getChart } from '@/lib/snapshot';
-import { answerStoclioAI } from '@/lib/stoclio-ai';
+import { getChart, getScan } from '@/lib/snapshot';
+import { answerStoclioAI, isMarketScanQuestion } from '@/lib/stoclio-ai';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(req: NextRequest) {
   const blocked = await guard(req, 30, 'assistant');
@@ -25,9 +25,13 @@ export async function POST(req: NextRequest) {
   if (!isTimeframe(tf)) return json({ error: 'Invalid timeframe.' }, 400);
 
   try {
+    if (isMarketScanQuestion(question)) {
+      const scan = await getScan(tf);
+      return json({ answer: answerStoclioAI(question, null, scan), tf: scan.tf, at: scan.at });
+    }
     if (!symbol) return json({ answer: answerStoclioAI(question), at: Date.now() });
     const snapshot = await getChart(symbol, tf);
-    if (!snapshot) return json({ error: 'That symbol is not in the active F&O universe.' }, 404);
+    if (!snapshot) return json({ error: 'That symbol is not in the active NSE equity universe.' }, 404);
     return json({
       answer: answerStoclioAI(question, snapshot),
       symbol: snapshot.symbol,

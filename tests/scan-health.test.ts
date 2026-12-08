@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { availabilityLabel, coverageLabel, scanErrorMessage } from '../lib/scan-health';
-import { answerStoclioAI, type InsightSnapshot } from '../lib/stoclio-ai';
+import { answerStoclioAI, isMarketScanQuestion, type InsightSnapshot } from '../lib/stoclio-ai';
+import type { ScanRow } from '../lib/types';
 import { addWatchlistSymbol, MAX_WATCHLIST_SIZE, normalizeWatchlist, removeWatchlistSymbol } from '../lib/watchlist';
 
 function insightSnapshot(): InsightSnapshot {
@@ -30,6 +31,16 @@ function insightSnapshot(): InsightSnapshot {
     },
     quote: null,
     model: { fitted: false }
+  };
+}
+
+function scanRow(symbol: string, bias: ScanRow['bias'], rank: number, options: { choppy?: boolean; banned?: boolean } = {}): ScanRow {
+  return {
+    symbol, name: symbol, ltp: 1200, changePct: 0.8, bias, score: rank - 5, pModel: null,
+    rank, signed: rank, choppy: options.choppy ?? false, er: 0.5, rsi: 55, rvol: 1.2, atrPct: 1.5,
+    zone: { top: 1190, bottom: 1180, distATR: 0.4, strength: 70 }, support: 1170, resistance: 1250,
+    liquidity: 1240, plan: null, lastEvent: null, sweep: null,
+    ctx: { oi: null, htf: null, regime: null, walls: null, flags: { ban: options.banned ?? false, earnings: null }, adjustments: [] }
   };
 }
 
@@ -85,6 +96,26 @@ test('Stoclio AI explains structure and reports missing market enrichment explic
   assert.match(answer, /Unfilled fair-value gaps/);
   assert.match(answer, /Futures open-interest context is unavailable/);
   assert.match(answer, /Option-chain walls and statistics are unavailable/);
+});
+
+test('Stoclio AI recognizes top-stock requests and returns ranked qualifying F&O scan rows', () => {
+  assert.equal(isMarketScanQuestion('top 5 stocks'), true);
+  assert.equal(isMarketScanQuestion('show top bullish stocks'), true);
+  assert.equal(isMarketScanQuestion('why is this the top setup?'), false);
+  const scan = {
+    tf: '5m' as const, at: Date.parse('2026-12-08T10:00:00+05:30'), total: 4, scanned: 4,
+    rows: [
+      scanRow('BULLONE', 'bullish', 92),
+      scanRow('BEARONE', 'bearish', 89),
+      scanRow('CHOPPY', 'bullish', 99, { choppy: true }),
+      scanRow('BANNED', 'bullish', 98, { banned: true })
+    ]
+  };
+  const answer = answerStoclioAI('top 5 stocks', undefined, scan);
+  assert.match(answer, /Top 5 qualifying NSE F&O setups · 5M · scan 4\/4/);
+  assert.match(answer, /1\. BULLONE · bullish · rank 92/);
+  assert.match(answer, /2\. BEARONE · bearish · rank 89/);
+  assert.doesNotMatch(answer, /CHOPPY|BANNED/);
 });
 
 test('Stoclio AI answers general platform questions without symbol data', () => {
