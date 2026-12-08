@@ -20,13 +20,24 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
   useEffect(() => {
     if (!hydrated) return;
     let stop = false;
-    const load = () => fetch(`/api/top?tf=${tf}`)
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then((j: Top) => {
+    let pending = false;
+    let retryAt = 0;
+    const load = async () => {
+      if (pending || Date.now() < retryAt) return;
+      pending = true;
+      try {
+        const r = await fetch(`/api/top?tf=${tf}`, { signal: AbortSignal.timeout(20000) });
+        if (!r.ok) throw new Error('Homepage market data request failed.');
+        const j = await r.json() as Top;
         if (j.tf !== tf) throw new Error('Hero scan timeframe mismatch.');
         if (!stop) { setD(j); setErr(false); }
-      })
-      .catch(() => { if (!stop) setErr(true); });
+      } catch {
+        retryAt = Date.now() + 30000;
+        if (!stop) setErr(true);
+      } finally {
+        pending = false;
+      }
+    };
     if (!initial || initial.tf !== tf || Date.now() - initial.at > 5000) load();
     const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(); }, 5000);
     return () => { stop = true; clearInterval(id); };
@@ -55,7 +66,7 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
             walls={null} showWalls={false} initialCount={60} interactive={false} height={300} compact />
         </Link>
       ) : state === 'loading' ? <div className="skeleton" style={{ height: 300 }} />
-        : <div className="notice" style={{ minHeight: 120 }}>{state === 'empty' ? 'No qualifying order-block setup is currently available. Review the complete Liquidity Board.' : 'Live market data is temporarily unavailable. Please retry shortly.'}</div>}
+        : <div className="notice" style={{ minHeight: 120 }}>{state === 'empty' ? 'No qualifying order-block setup is currently available. Review the complete Liquidity Board.' : state === 'ready' ? 'Setup metrics are available; chart candles are temporarily unavailable.' : 'Live market data is temporarily unavailable. Please retry shortly.'}</div>}
       {row && (
         <div className="kv kv-3" style={{ marginTop: 14 }}>
           <div><small>Order block</small><b className={bull ? 'bull' : 'bear'}>{row.zone ? `${f2(row.zone.bottom)}–${f2(row.zone.top)}` : '—'}</b></div>

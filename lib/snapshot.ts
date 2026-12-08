@@ -5,6 +5,7 @@ import type { Analysis, Candle, ScanResult, ScanRow, Timeframe } from './types';
 import { scan } from './scanner';
 import { findSymbol } from './instruments';
 import { analyzeSymbol } from './pipeline';
+import { getCandles } from './upstox';
 import { publicRegime } from './context';
 import { modelInfo } from './model';
 
@@ -38,9 +39,17 @@ export const getTop = (tf: Timeframe = '15m') => viaCache<Top>(['top', tf], tf =
   const row = s.rows.filter(x => x.bias !== 'neutral' && !x.choppy && x.zone && !x.ctx.flags.ban).sort((a, b) => b.rank - a.rank)[0] ?? null;
   if (!row) return { tf, row: null, candles: [], analysis: null, at: s.at };
   const inst = await findSymbol(row.symbol);
-  const r = inst ? await analyzeSymbol(inst, tf) : null;
-  const a = r?.analysis ? { ...r.analysis, planLevels: [], ema20Series: [], ema50Series: [] } : null;
-  return { tf, row, candles: (r?.candles ?? []).slice(-120), analysis: a, at: s.at };
+  let candles: Candle[] = [];
+  if (inst) {
+    const candleWork = getCandles(inst.key, tf).catch(error => {
+      console.error('[stoclio] homepage chart candles unavailable', { symbol: row.symbol, tf, error });
+      return [] as Candle[];
+    });
+    const result = await within(candleWork, 8000);
+    if (result === null) console.error('[stoclio] homepage chart candles timed out', { symbol: row.symbol, tf });
+    else candles = result.slice(-120);
+  }
+  return { tf, row, candles, analysis: null, at: s.at };
 });
 export const initialTop = (tf: Timeframe = '15m', waitMs = 450) => within(getTop(tf), waitMs);
 
