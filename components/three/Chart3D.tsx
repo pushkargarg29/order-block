@@ -7,7 +7,7 @@ import Controls3D from './Controls';
 import { f2 } from '../fmt';
 import { fmtIST } from '@/lib/time';
 
-const UP = hexRgb('#34d399'), DN = hexRgb('#f87171'), BULLZ = hexRgb('#38bdf8'), BEARZ = hexRgb('#f87171'), VOL = hexRgb('#3b82f6');
+const UP = hexRgb('#34d399'), DN = hexRgb('#f87171'), BULLZ = hexRgb('#34d399'), BEARZ = hexRgb('#f87171'), VOL = hexRgb('#a1a1aa');
 const W = 7, H = 3.4, FLOOR = -4.1;
 
 /** 3D order-block chart: candles as bars, order blocks as translucent slabs, volume on the floor, liquidity & OI walls as rails. */
@@ -34,10 +34,10 @@ export default function Chart3D({ candles, a, walls, bars = 90, height = 560 }: 
     const { vis, step, X, Y, vmax, idx, firstT, hi, lo } = m;
     const prims: Prim[] = [];
     // floor grid
-    for (let gx = -W; gx <= W + 1e-6; gx += W / 4) seg(prims, [gx, FLOOR, -2.2], [gx, FLOOR, 2.2], v, 'rgba(31,55,102,.5)');
-    for (let gz = -2.2; gz <= 2.21; gz += 1.1) seg(prims, [-W, FLOOR, gz], [W, FLOOR, gz], v, 'rgba(31,55,102,.5)');
+    for (let gx = -W; gx <= W + 1e-6; gx += W / 4) seg(prims, [gx, FLOOR, -2.2], [gx, FLOOR, 2.2], v, 'rgba(255,255,255,.12)');
+    for (let gz = -2.2; gz <= 2.21; gz += 1.1) seg(prims, [-W, FLOOR, gz], [W, FLOOR, gz], v, 'rgba(255,255,255,.12)');
     // back price grid
-    for (let k = 0; k <= 4; k++) { const y = -H + (k / 4) * 2 * H; seg(prims, [-W, y, 1.6], [W, y, 1.6], v, 'rgba(31,55,102,.35)'); }
+    for (let k = 0; k <= 4; k++) { const y = -H + (k / 4) * 2 * H; seg(prims, [-W, y, 1.6], [W, y, 1.6], v, 'rgba(255,255,255,.08)'); }
 
     const bw = step * 0.36, bd = 0.28;
     vis.forEach((c, i) => {
@@ -63,8 +63,8 @@ export default function Chart3D({ candles, a, walls, bars = 90, height = 560 }: 
         seg(prims, [-W, Y(p), 0.9], [W, Y(p), 0.9], v, color, 1.4, dash);
       };
       for (const l of a.liquidity) rail(l.price, 'rgba(251,191,36,.75)', [3, 5]);
-      rail(a.support, 'rgba(142,163,199,.7)', [6, 6]);
-      rail(a.resistance, 'rgba(142,163,199,.7)', [6, 6]);
+      rail(a.support, 'rgba(212,212,216,.7)', [6, 6]);
+      rail(a.resistance, 'rgba(212,212,216,.7)', [6, 6]);
       if (walls) { rail(walls.callWall, 'rgba(248,113,113,.9)', [10, 4]); rail(walls.putWall, 'rgba(52,211,153,.9)', [10, 4]); }
     }
     paint(ctx, prims);
@@ -72,15 +72,15 @@ export default function Chart3D({ candles, a, walls, bars = 90, height = 560 }: 
     // labels (2D overlay)
     for (let k = 0; k <= 4; k++) {
       const price = lo + (k / 4) * (hi - lo); const s = P([-W - 0.2, Y(price), 1.6], v);
-      label(ctx, f2(price), s[0], s[1], '#b4c3df', 'right', 10, 500);
+      label(ctx, f2(price), s[0], s[1], '#d4d4d8', 'right', 10, 500);
     }
     const tl = [0, Math.floor(vis.length / 2), vis.length - 1];
-    for (const i of tl) { const s = P([X(i), FLOOR - 0.35, -2.2], v); label(ctx, fmtIST(vis[i].t, true), s[0], s[1], '#93a6c8', 'center', 10, 500); }
+    for (const i of tl) { const s = P([X(i), FLOOR - 0.35, -2.2], v); label(ctx, fmtIST(vis[i].t, true), s[0], s[1], '#a1a1aa', 'center', 10, 500); }
     const last = vis[vis.length - 1]; const ls = P([W + 0.25, Y(last.c), 0], v);
-    label(ctx, f2(last.c), ls[0], ls[1], '#38bdf8', 'left', 11, 800);
+    label(ctx, f2(last.c), ls[0], ls[1], '#e4e4e7', 'left', 11, 800);
     if (a) {
       const lab = (p: number | null, t: string, c: string) => { if (p == null || p > hi || p < lo) return; const s = P([W + 0.25, Y(p), 0.9], v); label(ctx, `${t} ${f2(p)}`, s[0], s[1], c, 'left', 10, 700); };
-      if (a.activeZone) lab((a.activeZone.top + a.activeZone.bottom) / 2, a.activeZone.side === 'bull' ? 'Demand order block' : 'Supply order block', a.activeZone.side === 'bull' ? '#7dd3fc' : '#fca5a5');
+      if (a.activeZone) lab((a.activeZone.top + a.activeZone.bottom) / 2, a.activeZone.side === 'bull' ? 'Demand order block' : 'Supply order block', a.activeZone.side === 'bull' ? '#6ee7b7' : '#fca5a5');
       lab(a.liquidityLevel, 'Liquidity', '#fbbf24');
       if (walls) { lab(walls.callWall, 'Call wall', '#f87171'); lab(walls.putWall, 'Put wall', '#34d399'); }
     }

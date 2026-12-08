@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import LiveSetup from '@/components/LiveSetup';
-import Universe from '@/components/three/Universe';
+import MarketGlobe from '@/components/three/MarketGlobe';
 import TiltCard from '@/components/three/TiltCard';
 import { LivePulse, LiveLeaders } from '@/components/home/HomeLive';
 import ScanProvider from '@/components/ScanSeed';
+import ScrollReveal from '@/components/ScrollReveal';
 import { initialScan, initialTop } from '@/lib/snapshot';
 
 const Check = () => <i aria-hidden="true">✓</i>;
@@ -84,22 +85,22 @@ export default async function Home() {
         <div className="container" style={{ position: 'relative', zIndex: 1, paddingBottom: 20 }}><LivePulse /></div>
       </div>
 
-      <section className="container section">
+      <ScrollReveal className="container section">
         <span className="pill center-pill"><span className="live-dot" /> Market leaders · 15-minute timeframe</span>
         <h2>Highest-ranked <span className="grad">NSE setups</span></h2>
         <p className="sub">Ranked by quantitative score and proximity to the order block. Select any security to open its detailed analysis.</p>
         <LiveLeaders />
         <div style={{ textAlign: 'center', marginTop: 24 }}><Link href="/board" className="btn">See the full Liquidity Board →</Link></div>
-      </section>
+      </ScrollReveal>
 
-      <section className="container section">
-        <span className="pill center-pill">Interactive 3D market view</span>
-        <h2>The active NSE F&amp;O universe, <span className="grad">in 3D</span></h2>
-        <p className="sub">Each point represents an active NSE F&amp;O stock. Position shows directional bias and daily price change; depth represents relative volume. Drag to rotate the view, then select a stock to open its chart.</p>
-        <div className="card glass" style={{ padding: 'var(--card-padding)' }}><Universe height={560} /></div>
-      </section>
+      <ScrollReveal className="container section">
+        <span className="pill center-pill"><span className="live-dot" /> NSE market globe · live 15-minute scan</span>
+        <h2>One live globe. <span className="grad">The whole market.</span></h2>
+        <p className="sub">Each point represents an active NSE F&amp;O stock. Color shows its directional bias; point size reflects its score. Rotate the globe, inspect a setup, or open its chart.</p>
+        <div className="card glass market-globe-card"><MarketGlobe /></div>
+      </ScrollReveal>
 
-      <section className="container section">
+      <ScrollReveal className="container section">
         <span className="pill center-pill">How it works</span>
         <h2>Every active F&amp;O stock. <span className="grad">One consistent analysis.</span></h2>
         <p className="sub">Five steps run on every scan, using the same rules you can read on the methodology page.</p>
@@ -108,9 +109,9 @@ export default async function Home() {
             <li key={t} className="card glass"><span className="step">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></li>
           ))}
         </ol>
-      </section>
+      </ScrollReveal>
 
-      <section className="container section">
+      <ScrollReveal className="container section">
         <div className="grid4">
           {products.map(f => (
             <TiltCard key={f.title}><Link href={f.href} className="card feat glass" style={{ display: 'block', height: '100%' }}>
@@ -119,9 +120,9 @@ export default async function Home() {
             </Link></TiltCard>
           ))}
         </div>
-      </section>
+      </ScrollReveal>
 
-      <section className="container section">
+      <ScrollReveal className="container section">
         <span className="pill center-pill">Market analysis engine</span>
         <h2>Five layers of <span className="grad">confirmation</span></h2>
         <p className="sub">Order blocks are evaluated alongside complementary market, volatility and derivatives data.</p>
@@ -133,9 +134,9 @@ export default async function Home() {
             <span className="num">→</span><h3 className="grad">Read the full methodology</h3><p>Review the rules, model weights and known limitations.</p>
           </a>
         </div>
-      </section>
+      </ScrollReveal>
 
-      <section className="container section">
+      <ScrollReveal className="container section">
         <div className="vs">
           <div className="card" style={{ padding: 'var(--card-padding)' }}>
             <h3 className="vs-title dim">Without Stoclio</h3>
@@ -147,22 +148,22 @@ export default async function Home() {
             {['Entries aligned with institutional order blocks', 'Liquidity levels mapped on every chart', 'Only high-conviction setups, ranked'].map(t => <div key={t} className="xrow"><span className="v">✓</span>{t}</div>)}
           </div>
         </div>
-      </section>
+      </ScrollReveal>
 
-      <section className="container section">
+      <ScrollReveal className="container section">
         <h2>Questions, <span className="grad">answered</span></h2>
         <div className="faq">
           {faq.map(([q, a]) => (
             <details key={q} className="card glass"><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>
           ))}
         </div>
-      </section>
+      </ScrollReveal>
 
-      <section className="container section" style={{ textAlign: 'center' }}>
+      <ScrollReveal className="container section" style={{ textAlign: 'center' }}>
         <h2>Review the highest-ranked <span className="grad">NSE setups</span></h2>
         <p className="sub">NSE market data, documented methodology and no registration requirement.</p>
         <Link href="/board" className="btn btn-primary">Open Liquidity Board →</Link>
-      </section>
+      </ScrollReveal>
     </ScanProvider>
   );
 }

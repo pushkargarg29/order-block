@@ -64,7 +64,7 @@ export default function BacktestPanel({ symbol, tf }: { symbol: string; tf: Time
               {d.signals.reliability.filter(r => r.n > 0).map(r => (
                 <div key={r.bucket} className="rel">
                   <span className="mono dim">{r.bucket} <small>({r.n})</small></span>
-                  <span className="track"><span style={{ width: `${r.actual * 100}%`, background: 'linear-gradient(90deg,#3b82f6,#22d3ee)' }} /></span>
+                  <span className="track"><span style={{ width: `${r.actual * 100}%`, background: 'linear-gradient(90deg,#f4f4f5,#a1a1aa)' }} /></span>
                   <span className="mono">{P(r.actual)}</span>
                 </div>
               ))}

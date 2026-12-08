@@ -7,7 +7,7 @@ import { useOrbit } from './useOrbit';
 import Controls3D from './Controls';
 import { f2, pct } from '../fmt';
 
-const BULL = hexRgb('#34d399'), BEAR = hexRgb('#f87171'), CHOP = hexRgb('#93a6c8');
+const BULL = hexRgb('#34d399'), BEAR = hexRgb('#f87171'), CHOP = hexRgb('#a1a1aa');
 const S = 4; // half-size of the world cube
 
 type Pt = { row: ScanRow; p: V3; c: [number, number, number]; r: number; top: boolean };
@@ -50,12 +50,12 @@ export default function MarketUniverse3D({ rows, tf = '15m', height = 520 }: { r
     for (let i = -S; i <= S; i += S / 4) {
       for (const [a, b] of [[[i, -S, -S], [i, -S, S]], [[-S, -S, i], [S, -S, i]]] as [V3, V3][]) {
         const pa = P(a, v), pb = P(b, v);
-        ctx.strokeStyle = i === 0 ? 'rgba(59,130,246,.35)' : 'rgba(31,55,102,.45)';
+        ctx.strokeStyle = i === 0 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.10)';
         ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
       }
     }
     // cube edges
-    ctx.strokeStyle = 'rgba(56,189,248,.18)';
+    ctx.strokeStyle = 'rgba(255,255,255,.10)';
     const cs: V3[] = []; for (let i = 0; i < 8; i++) cs.push([i & 1 ? S : -S, i & 2 ? S : -S, i & 4 ? S : -S]);
     for (const [a, b] of [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]) {
       const pa = P(cs[a], v), pb = P(cs[b], v); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
@@ -82,14 +82,14 @@ export default function MarketUniverse3D({ rows, tf = '15m', height = 520 }: { r
       const body = ctx.createRadialGradient(q.x - rad * 0.35, q.y - rad * 0.35, rad * 0.1, q.x, q.y, rad);
       body.addColorStop(0, rgba(q.pt.c, 1.35, fog)); body.addColorStop(1, rgba(q.pt.c, 0.7, fog));
       ctx.fillStyle = body; ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, Math.PI * 2); ctx.fill();
-      if (hov) { ctx.strokeStyle = '#e8f0ff'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
+      if (hov) { ctx.strokeStyle = '#f4f4f5'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
       hits.current.push({ x: q.x, y: q.y, r: rad, d: q.d, row: q.pt.row });
     }
     // labels for the strongest names
     for (const q of proj3) if (q.pt.top) label(ctx, q.pt.row.symbol, q.x + 9, q.y - 9, rgba(q.pt.c, 1.2), 'left', 10.5);
 
     // axis labels
-    const ax = (p: V3, t: string, c = '#b4c3df', al: CanvasTextAlign = 'center') => { const s = P(p, v); label(ctx, t, s[0], s[1], c, al, 11, 600); };
+    const ax = (p: V3, t: string, c = '#d4d4d8', al: CanvasTextAlign = 'center') => { const s = P(p, v); label(ctx, t, s[0], s[1], c, al, 11, 600); };
     ax([S + 0.6, -S, 0], 'Bullish →', '#34d399'); ax([-S - 0.6, -S, 0], '← Bearish', '#f87171');
     ax([-S, S + 0.5, -S], 'Day change +5%'); ax([-S, -S - 0.5, -S], '−5%');
     ax([S, -S, S + 0.7], 'Higher relative volume'); ax([S, -S, -S - 0.7], 'Lower relative volume');

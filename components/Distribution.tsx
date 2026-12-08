@@ -12,8 +12,8 @@ export default function Distribution({ rows, onPick }: { rows: Pick<ScanRow, 'sy
   const topBear = new Set(strongest.filter(r => r.signed < 0).slice(0, 3).map(r => r.symbol));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Directional score distribution for active NSE F&O stocks">
-      <line x1="20" x2={W - 20} y1={mid} y2={mid} stroke="#16284d" />
-      <line x1={W / 2} x2={W / 2} y1="10" y2={H - 10} stroke="#1f3766" strokeDasharray="3 4" />
+      <line x1="20" x2={W - 20} y1={mid} y2={mid} stroke="#303033" />
+      <line x1={W / 2} x2={W / 2} y1="10" y2={H - 10} stroke="#3a3a3d" strokeDasharray="3 4" />
       {bins.map((b, bi) => b.sort((a, c) => Math.abs(c.signed) - Math.abs(a.signed)).map((row, k) => {
         const cx = 20 + bi * colW + colW / 2 + ((k % 2) - 0.5) * (colW * 0.45);
         const level = Math.floor(k / 2);
@@ -21,7 +21,7 @@ export default function Distribution({ rows, onPick }: { rows: Pick<ScanRow, 'sy
         const cy = bull ? mid - 8 - level * gap : row.signed < 0 ? mid + 8 + level * gap : mid + (k % 2 ? 8 : -8) * (level + 1);
         if (cy < 4 || cy > H - 4) return null;
         const strong = topBull.has(row.symbol) || topBear.has(row.symbol);
-        const fill = row.choppy ? '#3a4a6a' : bull ? '#34d399' : '#f87171';
+        const fill = row.choppy ? '#77777e' : bull ? '#34d399' : '#f87171';
         return (
           <g key={row.symbol} style={{ cursor: onPick ? 'pointer' : 'default' }} onClick={() => onPick?.(row.symbol)}>
             <title>{`${row.symbol}  ${row.signed > 0 ? '+' : ''}${row.signed}`}</title>
@@ -32,7 +32,7 @@ export default function Distribution({ rows, onPick }: { rows: Pick<ScanRow, 'sy
       }))}
       <text x="22" y={H - 8} fill="#f87171" fontSize="13" fontWeight="700">Bearish</text>
       <text x={W - 22} y="20" fill="#34d399" fontSize="13" fontWeight="700" textAnchor="end">Bullish</text>
-      <text x={W / 2 + 8} y={H - 8} fill="#a3b4d4" fontSize="13">● Range-bound  ◉ Highest-ranked</text>
+      <text x={W / 2 + 8} y={H - 8} fill="#b5b5b8" fontSize="13">● Range-bound  ◉ Highest-ranked</text>
     </svg>
   );
 }

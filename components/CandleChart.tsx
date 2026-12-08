@@ -64,14 +64,14 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
 
     const bull = zone.side === 'bull';
     const alpha = zone.invalidated ? 0.06 : 0.12 + zone.strength * 0.18;
-    ctx.fillStyle = bull ? `rgba(56,189,248,${alpha})` : `rgba(248,113,113,${alpha})`;
+    ctx.fillStyle = bull ? `rgba(52,211,153,${alpha})` : `rgba(248,113,113,${alpha})`;
     ctx.fillRect(left, Math.min(top, bottom), right - left, Math.abs(bottom - top));
-    ctx.strokeStyle = zone.invalidated ? 'rgba(91,111,148,.5)' : bull ? '#38bdf8' : '#f87171';
+    ctx.strokeStyle = zone.invalidated ? 'rgba(133,134,138,.5)' : bull ? '#34d399' : '#f87171';
     ctx.setLineDash(zone.invalidated ? [3, 3] : []);
     ctx.strokeRect(left, Math.min(top, bottom), right - left, Math.abs(bottom - top));
     ctx.setLineDash([]);
     if (!data.compact && !zone.invalidated && top >= 0 && top <= pane.height) {
-      ctx.fillStyle = bull ? '#7dd3fc' : '#fca5a5';
+      ctx.fillStyle = bull ? '#6ee7b7' : '#fca5a5';
       ctx.font = 'bold 11px Arial,sans-serif';
       ctx.fillText(`${bull ? 'Bull' : 'Bear'} OB ${zone.bottom.toFixed(2)}–${zone.top.toFixed(2)} · ${(zone.strength * 100).toFixed(0)}%`, left + 4, bull ? bottom + 13 : top - 5);
     }
@@ -83,7 +83,7 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
       if (start == null || start >= data.candles.length) continue;
       const x = xAt(fvg.t), top = yAt(fvg.top), bottom = yAt(fvg.bottom);
       if (x == null || top == null || bottom == null) continue;
-      ctx.fillStyle = fvg.side === 'bull' ? 'rgba(59,130,246,.10)' : 'rgba(251,146,60,.10)';
+      ctx.fillStyle = fvg.side === 'bull' ? 'rgba(52,211,153,.10)' : 'rgba(251,146,60,.10)';
       ctx.fillRect(Math.max(0, x), Math.min(top, bottom), pane.width - Math.max(0, x), Math.abs(bottom - top));
     }
   }
@@ -121,7 +121,7 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
       hline(data.walls.maxPain, 'rgba(167,139,250,.8)', 'Max pain', [2, 6]);
     }
     if (data.showPlan && data.a.plan) {
-      hline(data.a.plan.entry, '#60a5fa', 'Entry', []);
+      hline(data.a.plan.entry, '#d4d4d8', 'Entry', []);
       hline(data.a.plan.sl, '#f87171', 'SL', [4, 3]);
       data.a.plan.tps.slice(1).forEach((target, i) => hline(target.price, '#34d399', `TP${i + 2}`, [4, 3]));
       hline(data.a.plan.target, '#34d399', 'TP1', [4, 3]);
@@ -173,22 +173,22 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
     const chart = createChart(element, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#071329' },
-        textColor: '#93a6c8',
+        background: { type: ColorType.Solid, color: '#080809' },
+        textColor: '#a1a1aa',
         attributionLogo: true
       },
       grid: {
-        vertLines: { color: 'rgba(31,55,102,.35)' },
-        horzLines: { color: 'rgba(31,55,102,.35)' }
+        vertLines: { color: 'rgba(255,255,255,.07)' },
+        horzLines: { color: 'rgba(255,255,255,.07)' }
       },
       rightPriceScale: {
-        borderColor: 'rgba(31,55,102,.65)',
+        borderColor: 'rgba(255,255,255,.12)',
         minimumWidth: 76,
         scaleMargins: { top: 0.08, bottom: 0.08 }
       },
       leftPriceScale: { visible: false },
       timeScale: {
-        borderColor: 'rgba(31,55,102,.65)',
+        borderColor: 'rgba(255,255,255,.12)',
         timeVisible: !daily,
         secondsVisible: false,
         rightOffset: 4,
@@ -206,8 +206,8 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(142,163,199,.4)', style: LineStyle.Dashed },
-        horzLine: { color: 'rgba(142,163,199,.4)', style: LineStyle.Dashed }
+        vertLine: { color: 'rgba(212,212,216,.35)', style: LineStyle.Dashed },
+        horzLine: { color: 'rgba(212,212,216,.35)', style: LineStyle.Dashed }
       },
       handleScroll: interactive ? { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false } : false,
       handleScale: interactive ? { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } : false
@@ -220,12 +220,12 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       wickUpColor: '#34d399',
       wickDownColor: '#f87171',
       priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
-      priceLineColor: '#38bdf8',
+      priceLineColor: '#d4d4d8',
       priceLineStyle: LineStyle.Dotted,
       lastValueVisible: true
     });
     const ema20 = chart.addSeries(LineSeries, {
-      color: 'rgba(96,165,250,.9)',
+      color: 'rgba(212,212,216,.9)',
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,

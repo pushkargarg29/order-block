@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Prefetcher from '@/components/Prefetcher';
 import TermsAcceptanceGate from '@/components/TermsAcceptanceGate';
+import ScrollProgress from '@/components/ScrollProgress';
 import { getSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body>
         <TermsAcceptanceGate>
+          <ScrollProgress />
           <Navbar />
           <main>{children}</main>
           <Footer />

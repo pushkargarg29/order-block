@@ -52,7 +52,7 @@ function LeaderList({ rows, side, live }: { rows: ScanRow[]; side: 'bull' | 'bea
                   <span className="mono dim">{i + 1}</span>
                   <span className="leader-sym"><b>{r.symbol}</b><small className="dim">{r.zone ? `Order block ${f2(r.zone.bottom)}–${f2(r.zone.top)}` : '—'}</small></span>
                   <span className="leader-px"><span className="mono">{f2(q?.ltp ?? r.ltp)}</span>{chg(q?.changePct ?? r.changePct)}</span>
-                  <span className="leader-score"><span className="bar"><span style={{ width: `${r.score}%`, background: side === 'bull' ? 'linear-gradient(90deg,#34d399,#38bdf8)' : 'linear-gradient(90deg,#f87171,#fb923c)' }} /></span><span className="mono">{r.score}</span></span>
+                  <span className="leader-score"><span className="bar"><span style={{ width: `${r.score}%`, background: side === 'bull' ? 'linear-gradient(90deg,#34d399,#6ee7b7)' : 'linear-gradient(90deg,#f87171,#fb923c)' }} /></span><span className="mono">{r.score}</span></span>
                 </Link>
               </li>
             );
