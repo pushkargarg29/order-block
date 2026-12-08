@@ -30,7 +30,7 @@ function load(tf: Timeframe): Promise<void> {
   if (e.inflight) return e.inflight;
   e.inflight = (async () => {
     try {
-      const r = await fetch(`/api/scan?tf=${tf}`);
+      const r = await fetch(`/api/scan?tf=${tf}`, { signal: AbortSignal.timeout(20000) });
       const body: unknown = await r.json().catch(() => null);
       if (!r.ok) {
         const seconds = Number(r.headers.get('Retry-After'));
@@ -94,7 +94,9 @@ export function useScan(tf: Timeframe, initial?: ScanResult | null) {
     e.subs.add(sub);
     restore(tf); // last-seen data from this browser shows instantly while fresh data loads
     if (!e.data || Date.now() - e.data.at > 5000) load(tf);
-    if (!e.timer) e.timer = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(tf); }, 5000);
+    if (!e.timer) e.timer = setInterval(() => {
+      if (document.visibilityState === 'visible' && (isMarketOpen() || !e.data || !!e.error)) load(tf);
+    }, 5000);
     force(x => x + 1);
     return () => { e.subs.delete(sub); if (!e.subs.size && e.timer) { clearInterval(e.timer); e.timer = null; } };
   }, [tf, hydrated]);
