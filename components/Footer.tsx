@@ -7,7 +7,7 @@ export default function Footer() {
       <div className="container">
         <div className="foot-grid">
           <div>
-            <div className="logo" style={{ marginBottom: 14 }}><Logo /> <span>Stoc<span className="grad">lio</span></span></div>
+            <div className="logo" style={{ marginBottom: 14 }}><Logo /> <span className="logo-wordmark"><span className="logo-wordmark-main">Stoc</span><span className="logo-wordmark-accent">lio</span></span></div>
             <p className="muted" style={{ maxWidth: 420, lineHeight: 1.6 }}>
               Market-structure, order-block and liquidity analytics for active NSE stock-futures contracts. Available without registration.
             </p>
