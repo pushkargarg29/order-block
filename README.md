@@ -47,15 +47,15 @@ Review the out-of-sample metrics, then commit the JSON and redeploy; the site ba
 3. Deploy. Confirm your Vercel plan supports the `/api/scan` `maxDuration = 300` setting and configure an authenticated post-deploy warm-up.
 
 ## Rate limits & refresh (important)
-Upstox allows **500 requests/min and 2,000 per 30 min per API**. Stoclio stays inside this by:
+Upstox allows **500 requests/min and 2,000 per 30 min per API**. Each Stoclio server instance applies a conservative 1,500-request/30-minute client budget per API bucket, in addition to:
 - sharing daily and intraday candle history, quotes, and derivatives data through Next.js Data Cache across server instances,
 - refreshing chart snapshots no more than once per minute intraday (daily charts about every five minutes), while live WebSocket prices patch the forming bar,
-- refreshing intraday scans about once per minute and daily scans about every three minutes,
-- caching shared five-minute intraday history for up to four minutes during market hours; minute-level scan snapshots still patch the latest candle with shared quotes,
+- refreshing full-universe intraday scans about every three minutes and daily scans about every five minutes, while live WebSocket prices continue to update,
+- caching shared five-minute intraday history for up to four minutes during market hours,
 - one shared 4-second quote cache for all visitors,
 - OI for the top 60 and option chains for the top 25 candidates per scan (10-minute cache).
 
-The **first cold scan** downloads and analyzes history across the full F&O universe, so it can exceed ten seconds. Cached snapshots remain available while refreshes run, and a provider cooldown is reported rather than presenting incomplete coverage as a successful scan. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required.
+The **first cold scan** downloads and analyzes history across the full F&O universe, so it can exceed ten seconds. Cached snapshots remain available while refreshes run, and an Upstox `Retry-After` cooldown is honored rather than retrying into the provider limit or presenting incomplete coverage as a successful scan. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required. An active provider cooldown cannot be cleared client-side.
 
 ## Limitations
 - Module adjustments (OI, regime, walls, results) are documented heuristics, not fitted — Upstox does not provide historical OI / option chains for a fair backtest.

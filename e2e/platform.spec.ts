@@ -46,6 +46,29 @@ async function acceptTerms(page: Page) {
   }
 }
 
+test('navbar stays usable at desktop widths without overlapping search', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => sessionStorage.setItem('stoclio:terms-accepted', 'true'));
+  await page.goto('/');
+
+  const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const search = page.getByRole('search');
+  await expect(menu).toBeVisible();
+  await expect(navigation).toBeHidden();
+
+  const [menuBox, searchBox] = await Promise.all([menu.boundingBox(), search.boundingBox()]);
+  expect(menuBox).not.toBeNull();
+  expect(searchBox).not.toBeNull();
+  expect(menuBox!.x).toBeGreaterThanOrEqual(searchBox!.x + searchBox!.width);
+
+  await menu.click();
+  await expect(navigation.getByRole('link', { name: 'Liquidity Board' })).toBeVisible();
+  await navigation.getByRole('link', { name: 'Watchlist' }).click();
+  await expect(page).toHaveURL(/\/watchlist$/);
+  await expect(navigation).toBeHidden();
+});
+
 test('terms, primary navigation, and options contract chart work end to end', async ({ page }) => {
   const errors: string[] = [];
   const chartTimeframes: string[] = [];
@@ -97,6 +120,7 @@ test('terms, primary navigation, and options contract chart work end to end', as
   }));
 
   await acceptTerms(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Option Chain' }).click();
   await expect(page.getByRole('heading', { name: 'Options Chain' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'RELIANCE option chain' })).toBeVisible();

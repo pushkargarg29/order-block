@@ -1,7 +1,7 @@
 import type { Timeframe } from './types';
 
 const SCAN_REFRESH_MS: Record<Timeframe, number> = {
-  '5m': 60_000, '15m': 60_000, '30m': 60_000, '1h': 60_000, '4h': 60_000, '1d': 180_000
+  '5m': 180_000, '15m': 180_000, '30m': 180_000, '1h': 180_000, '4h': 180_000, '1d': 300_000
 };
 
 const CHART_REFRESH_MS: Record<Timeframe, number> = {

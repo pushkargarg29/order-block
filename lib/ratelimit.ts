@@ -11,7 +11,7 @@ type Bucket = { ts: number[] };
 type Decision = { allowed: boolean; retryAfterMs: number };
 const localBuckets = new Map<string, Bucket>();
 const localRequestCounts = new Map<string, { count: number; reset: number }>();
-const LIMITS = { perSec: 20, perMin: 450, per30: 1850 };
+const LIMITS = { perSec: 20, perMin: 450, per30: 1500 };
 
 function localAcquire(name: string, now: number): Decision {
   const bucket = localBuckets.get(name) ?? { ts: [] };

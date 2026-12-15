@@ -8,6 +8,7 @@ import { planReadiness } from '../lib/plan-status';
 import { hasMarketSessionStartedToday } from '../lib/time';
 import { get as upstoxGet, patchLast, retryAfterMs, retryDelay, UpstoxError } from '../lib/upstox';
 import { markProviderCooldown, providerCooldownRemainingMs } from '../lib/provider-cooldown';
+import { budgetLeft } from '../lib/ratelimit';
 import { applyLiveCandle, decodeUpstoxFeed } from '../lib/upstox-feed';
 import { isTimeframe, TIMEFRAMES, type Candle, type Zone } from '../lib/types';
 import { chartCacheSeconds, chartRefreshMs, scanCacheSeconds, scanRefreshMs, today5mCacheMs } from '../lib/refresh-policy';
@@ -53,6 +54,10 @@ test('provider cooldowns are shared by bucket and never shortened', () => {
   assert.equal(providerCooldownRemainingMs(bucket, now + 30_000), 150_000);
   assert.equal(markProviderCooldown(bucket, 30_000, now + 30_000), 150_000);
   assert.equal(providerCooldownRemainingMs(bucket, now + 180_000), 0);
+});
+
+test('provider request budget keeps headroom below the upstream 30-minute quota', () => {
+  assert.equal(budgetLeft('provider-budget-test'), 1500);
 });
 
 test('upstream rate limits stop repeated requests in the same API bucket', async () => {
@@ -127,11 +132,13 @@ test('all supported timeframes have intraday/session and backtest coverage', () 
 
 test('all supported timeframes share bounded refresh and cache policies', () => {
   for (const tf of TIMEFRAMES) {
-    assert.ok(scanRefreshMs(tf) >= 60_000);
+    assert.ok(scanRefreshMs(tf) >= 180_000);
     assert.ok(chartRefreshMs(tf) >= 60_000);
     assert.equal(scanCacheSeconds(tf, true), scanRefreshMs(tf) / 1000);
     assert.equal(chartCacheSeconds(tf), chartRefreshMs(tf) / 1000);
   }
+  assert.equal(scanRefreshMs('15m'), 180_000);
+  assert.equal(scanRefreshMs('1d'), 300_000);
   assert.equal(scanCacheSeconds('1d', false), 900);
   assert.equal(today5mCacheMs(true), 240_000);
   assert.equal(today5mCacheMs(true, 60_000), 60_000);

@@ -72,14 +72,19 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .nav-stock-search .stock-search-form .btn::after{display:none}
 .nav-stock-search .stock-search-form .btn:hover:not(:disabled){transform:none;background:rgba(255,255,255,.08)}
 .chart-stock-search{width:min(380px,100%);max-width:100%;margin:0}
-@media(max-width:1120px){
-  .nav-in{display:flex;height:auto;min-height:64px;flex-wrap:wrap;column-gap:16px;row-gap:12px;padding-top:10px;padding-bottom:10px}
-  .nav-links{display:none;position:absolute;top:116px;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg2);padding:12px;border-bottom:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.4);max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:1440px){
+  .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg2);padding:12px;border-bottom:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.4);max-height:calc(100vh - 84px);overflow-y:auto;overscroll-behavior:contain}
   .nav-links a.active::after{display:none}
   .nav-links a.active{background:var(--card)}
   .nav-links.open{display:flex}
   .burger{display:block;margin-left:auto}
-  .nav .nav-stock-search{order:3;flex:1 0 100%;max-width:none;margin:0}
+  .nav .nav-stock-search{max-width:420px;justify-self:end}
+}
+@media(max-width:1120px){
+  .nav-in{display:flex;height:auto;min-height:64px;flex-wrap:wrap;column-gap:16px;row-gap:12px;padding-top:10px;padding-bottom:10px}
+  .nav-links{max-height:calc(100vh - 72px)}
+  .nav .nav-stock-search{order:3;justify-self:stretch;flex:1 0 100%;max-width:none;margin:0}
 }
 
 /* footer */
@@ -1088,7 +1093,7 @@ input[type="checkbox"],input[type="radio"]{accent-color:#d4d4d8}
 ::-webkit-scrollbar-track{background:#080809}
 ::-webkit-scrollbar-thumb{border:2px solid #080809;border-radius:99px;background:#3a3a3e}
 ::-webkit-scrollbar-thumb:hover{background:#59595f}
-@media(max-width:1120px){
+@media(max-width:1440px){
   .nav-links{background:rgba(8,8,10,.94);border:1px solid rgba(255,255,255,.1);border-radius:0 0 16px 16px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
   .nav-links a.active{background:rgba(255,255,255,.07)}
 }
