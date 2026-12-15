@@ -53,8 +53,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 /* nav */
 .nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(8,8,9,.92);border-bottom:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.32)}
 .nav-in{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(280px,340px);align-items:center;gap:16px;min-height:72px;height:auto;padding-block:12px}
-.logo{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:800;font-size:20px;letter-spacing:-.5px}
-.logo svg{flex:0 0 auto}
+.logo{display:flex;align-items:center;white-space:nowrap;font-weight:800;font-size:20px;letter-spacing:-.5px}
 .logo-wordmark{display:inline-flex}
 .logo-wordmark-main{color:var(--text)}
 .logo-wordmark-accent{color:#60a5fa}

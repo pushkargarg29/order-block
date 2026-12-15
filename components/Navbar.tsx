@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import Logo from './Logo';
 import StockSearch from './StockSearch';
 
 const links = [
@@ -23,7 +22,7 @@ export default function Navbar() {
   return (
     <header className="nav">
       <div className="container nav-in">
-        <Link href="/" className="logo" aria-label="Stoclio home"><Logo /> <span className="logo-wordmark"><span className="logo-wordmark-main">Stoc</span><span className="logo-wordmark-accent">lio</span></span></Link>
+        <Link href="/" className="logo" aria-label="Stoclio home"><span className="logo-wordmark"><span className="logo-wordmark-main">Stoc</span><span className="logo-wordmark-accent">lio</span></span></Link>
         <nav id="primary-navigation" aria-label="Primary navigation" className={`nav-links ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
           {links.map(l => l.href === '/methodology'
             ? <a key={l.href} href={l.href} className={isActive(l.href) ? 'active' : ''}>{l.label}</a>
