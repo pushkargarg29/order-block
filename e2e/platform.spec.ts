@@ -67,6 +67,21 @@ test('navbar stays usable at desktop widths without overlapping search', async (
   await navigation.getByRole('link', { name: 'Watchlist' }).click();
   await expect(page).toHaveURL(/\/watchlist$/);
   await expect(navigation).toBeHidden();
+
+  await page.setViewportSize({ width: 2560, height: 900 });
+  await page.goto('/');
+  await expect(navigation).toBeVisible();
+  await expect(menu).toBeHidden();
+  const [logoBox, navigationBox, wideSearchBox] = await Promise.all([
+    page.getByRole('link', { name: 'Stoclio home' }).boundingBox(),
+    navigation.boundingBox(),
+    search.boundingBox()
+  ]);
+  expect(logoBox).not.toBeNull();
+  expect(navigationBox).not.toBeNull();
+  expect(wideSearchBox).not.toBeNull();
+  expect(navigationBox!.x).toBeGreaterThanOrEqual(logoBox!.x + logoBox!.width);
+  expect(wideSearchBox!.x).toBeGreaterThanOrEqual(navigationBox!.x + navigationBox!.width);
 });
 
 test('terms, primary navigation, and options contract chart work end to end', async ({ page }) => {
