@@ -84,6 +84,29 @@ test('navbar stays usable at desktop widths without overlapping search', async (
   expect(wideSearchBox!.x).toBeGreaterThanOrEqual(navigationBox!.x + navigationBox!.width);
 });
 
+test('timeframe selections stay isolated to their page', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('stoclio:terms-accepted', 'true'));
+  await page.route('**/api/scan?**', route => {
+    const tf = new URL(route.request().url()).searchParams.get('tf') ?? '15m';
+    return route.fulfill({ json: { ...emptyScan, tf, at: Date.now() } });
+  });
+  await stubJson(page, '**/api/quotes?**', { at: Date.now(), coverage: 0, quotes: {} });
+
+  await page.goto('/board');
+  await page.getByRole('tab', { name: '5m', exact: true }).click();
+  await expect(page.getByRole('tab', { name: '5m', exact: true })).toHaveAttribute('aria-selected', 'true');
+
+  await page.goto('/plans');
+  await expect(page.getByRole('tab', { name: '15m', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: '1H' }).click();
+  await expect(page.getByRole('tab', { name: '1H' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.goto('/board');
+  await expect(page.getByRole('tab', { name: '5m', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.goto('/plans');
+  await expect(page.getByRole('tab', { name: '1H' })).toHaveAttribute('aria-selected', 'true');
+});
+
 test('terms, primary navigation, and options contract chart work end to end', async ({ page }) => {
   const errors: string[] = [];
   const chartTimeframes: string[] = [];

@@ -3,7 +3,6 @@ import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Timeframe } from '@/lib/types';
-import { useTimeframe } from './TimeframeProvider';
 
 type Stock = { symbol: string; name: string };
 
@@ -15,7 +14,6 @@ export default function StockSearch({ className = '', onNavigate, timeframe, pla
   label?: string;
 }) {
   const router = useRouter();
-  const [selectedTimeframe] = useTimeframe();
   const inputId = useId();
   const resultsId = useId();
   const [query, setQuery] = useState('');
@@ -52,8 +50,8 @@ export default function StockSearch({ className = '', onNavigate, timeframe, pla
   const openStock = (symbol: string) => {
     setOpen(false);
     onNavigate?.();
-    const tf = `?tf=${timeframe ?? selectedTimeframe}`;
-    router.push(`/chart/${encodeURIComponent(symbol)}${tf}`);
+    const url = `/chart/${encodeURIComponent(symbol)}`;
+    router.push(timeframe ? `${url}?tf=${timeframe}` : url);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
