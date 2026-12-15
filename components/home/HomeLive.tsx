@@ -8,6 +8,7 @@ import { ScanDiagnostics } from '../Context';
 import { f2, pct } from '../fmt';
 import { fmtIST } from '@/lib/time';
 import { useTimeframe } from '../TimeframeProvider';
+import Icon from '../Icon';
 
 const chg = (x: number | null | undefined) => <span className={`mono ${(x ?? 0) >= 0 ? 'bull' : 'bear'}`}>{pct(x)}</span>;
 
@@ -43,7 +44,7 @@ export function LivePulse() {
 function LeaderList({ rows, side, live, tf }: { rows: ScanRow[]; side: 'bull' | 'bear'; live: Record<string, { ltp: number; changePct: number }>; tf: Timeframe }) {
   return (
     <div className="card glass leaders">
-      <h3 className={side}>{side === 'bull' ? '↗ Highest-ranked bullish setups' : '↘ Highest-ranked bearish setups'}</h3>
+      <h3 className={side}><Icon name={side === 'bull' ? 'trend-up' : 'trend-down'} size={18} />Highest-ranked {side === 'bull' ? 'bullish' : 'bearish'} setups</h3>
       {rows.length === 0 ? <p className="muted" style={{ marginTop: 12 }}>No qualifying {side === 'bull' ? 'bullish' : 'bearish'} setups are available.</p> : (
         <ol>
           {rows.map((r, i) => {

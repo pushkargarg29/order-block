@@ -10,6 +10,7 @@ import LiveBadge from '@/components/LiveBadge';
 import { ModelBadge, RegimeBar, ScoreDetails, EnrichmentCoverage, ScanDiagnostics } from '@/components/Context';
 import { f2, pct } from '@/components/fmt';
 import { planReadiness, planStatusMessage } from '@/lib/plan-status';
+import Icon from '@/components/Icon';
 
 type Sort = 'rank' | 'score' | 'dist' | 'rr' | 'risk' | 'symbol';
 
@@ -50,7 +51,7 @@ export default function PlansClient({ initial = null }: { initial?: ScanResult |
     return planStatusMessage(p, ltp);
   };
 
-  const th = (k: Sort, label: string) => <th onClick={() => setSort(k)} aria-sort={sort === k ? 'descending' : 'none'}>{label}{sort === k ? ' ↓' : ''}</th>;
+  const th = (k: Sort, label: string) => <th onClick={() => setSort(k)} aria-sort={sort === k ? 'descending' : 'none'}>{label}{sort === k && <Icon name="sort-down" size={14} className="sort-icon" />}</th>;
 
   return (
     <div className="container">

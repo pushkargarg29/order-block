@@ -2,6 +2,7 @@ import Link from 'next/link';
 import LiveSetup from '@/components/LiveSetup';
 import MarketGlobe from '@/components/three/MarketGlobe';
 import TiltCard from '@/components/three/TiltCard';
+import Icon from '@/components/Icon';
 import { LivePulse, LiveLeaders } from '@/components/home/HomeLive';
 import ScanProvider from '@/components/ScanSeed';
 import ScrollReveal from '@/components/ScrollReveal';
@@ -63,8 +64,8 @@ export default async function Home() {
               <div><span>03 / EXECUTION</span><b>Trade plans</b><small>Entry · invalidation · targets</small></div>
             </div>
             <div className="cta-row">
-              <Link href="/board" className="btn btn-primary">Explore the Liquidity Board <span aria-hidden="true">↗</span></Link>
-              <a href="/methodology" className="btn">Explore methodology <span aria-hidden="true">→</span></a>
+              <Link href="/board" className="btn btn-primary">Explore the Liquidity Board <Icon name="arrow-up-right" /></Link>
+              <a href="/methodology" className="btn">Explore methodology <Icon name="arrow-right" /></a>
             </div>
             <p className="hero-footnote">6 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
           </div>
@@ -86,7 +87,7 @@ export default async function Home() {
         <h2>Highest-ranked <span className="grad">NSE setups</span></h2>
         <p className="sub">Ranked by quantitative score and proximity to the order block. Select any security to open its detailed analysis.</p>
         <LiveLeaders />
-        <div style={{ textAlign: 'center', marginTop: 24 }}><Link href="/board" className="btn">See the full Liquidity Board →</Link></div>
+        <div style={{ textAlign: 'center', marginTop: 24 }}><Link href="/board" className="btn">See the full Liquidity Board <Icon name="arrow-right" /></Link></div>
       </ScrollReveal>
 
       <ScrollReveal className="container section">
@@ -112,7 +113,7 @@ export default async function Home() {
         <div className="product-grid">
           {products.map(f => (
             <Link key={f.title} href={f.href} className="card glass product-card">
-              <span className="product-card-icon" aria-hidden="true">↗</span>
+              <span className="product-card-icon"><Icon name="arrow-up-right" /></span>
               <div><h3>{f.title}</h3><p>{f.description}</p></div>
             </Link>
           ))}
@@ -128,7 +129,7 @@ export default async function Home() {
             <TiltCard key={n}><div className="card mod glass" style={{ height: '100%' }}><span className="num">{n}</span><h3>{t}</h3><p>{d}</p></div></TiltCard>
           ))}
           <a href="/methodology" className="card mod glass mod-link">
-            <span className="num">→</span><h3 className="grad">Read the full methodology</h3><p>Review the rules, model weights and known limitations.</p>
+            <span className="num"><Icon name="arrow-right" /></span><h3 className="grad">Read the full methodology</h3><p>Review the rules, model weights and known limitations.</p>
           </a>
         </div>
       </ScrollReveal>
@@ -159,7 +160,7 @@ export default async function Home() {
       <ScrollReveal className="container section" style={{ textAlign: 'center' }}>
         <h2>Review the highest-ranked <span className="grad">NSE setups</span></h2>
         <p className="sub">NSE market data, documented methodology and no registration requirement.</p>
-        <Link href="/board" className="btn btn-primary">Open Liquidity Board →</Link>
+        <Link href="/board" className="btn btn-primary">Open Liquidity Board <Icon name="arrow-right" /></Link>
       </ScrollReveal>
     </ScanProvider>
   );

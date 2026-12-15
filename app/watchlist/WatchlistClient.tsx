@@ -9,6 +9,7 @@ import { useMarketFeedStatus } from '@/components/marketFeedStore';
 import TfSwitch from '@/components/TfSwitch';
 import { f2, pct } from '@/components/fmt';
 import { fmtIST } from '@/lib/time';
+import Icon from '@/components/Icon';
 
 type InstrumentOption = { symbol: string; name: string };
 type SortMode = 'score' | 'change' | 'symbol';
@@ -245,9 +246,9 @@ function WatchCard({ symbol, row, price, change, live, timeframe, onRemove }: {
       )}
       <div className="watch-context">
         <span>OI <b>{row?.ctx.oi?.buildup ?? '—'}</b></span>
-        <span>HTF <b>{row?.ctx.htf ? `${row.ctx.htf.align > 0.2 ? 'Aligned ↑' : row.ctx.htf.align < -0.2 ? 'Aligned ↓' : 'Mixed'}` : '—'}</b></span>
+        <span>HTF <b>{row?.ctx.htf ? row.ctx.htf.align > 0.2 ? <>Aligned <Icon name="trend-up" size={13} /></> : row.ctx.htf.align < -0.2 ? <>Aligned <Icon name="trend-down" size={13} /></> : 'Mixed' : '—'}</b></span>
       </div>
-      <Link className="watch-chart-link" href={`/chart/${encodeURIComponent(symbol)}?tf=${timeframe}`}>Open full analysis <span>↗</span></Link>
+      <Link className="watch-chart-link" href={`/chart/${encodeURIComponent(symbol)}?tf=${timeframe}`}>Open full analysis <Icon name="arrow-up-right" size={16} /></Link>
     </article>
   );
 }

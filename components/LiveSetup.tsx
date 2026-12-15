@@ -10,6 +10,7 @@ import { useTimeframe } from './TimeframeProvider';
 import type { Timeframe } from '@/lib/types';
 import TfSwitch from './TfSwitch';
 import { scanRefreshMs } from '@/lib/refresh-policy';
+import Icon from './Icon';
 
 export type Top = { tf: Timeframe; row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
 
@@ -73,13 +74,13 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
         </Link>
       ) : state === 'loading' ? <div className="skeleton" style={{ height: 300 }} />
         : <Link className="hero-preview-fallback" href={row ? `/chart/${encodeURIComponent(row.symbol)}?tf=${tf}` : `/board?tf=${tf}`}>
-          <span className="hero-preview-icon" aria-hidden="true">↗</span>
+          <span className="hero-preview-icon"><Icon name="arrow-up-right" size={20} /></span>
           <span className="hero-preview-copy">
             <small>{row ? 'SETUP SELECTED' : state === 'empty' ? 'MARKET SCAN' : 'MARKET WORKSPACE'}</small>
             <b>{row ? `Explore ${row.symbol}` : state === 'empty' ? 'Review all ranked setups' : 'Explore the market'}</b>
             <span>{row ? 'Open the full chart and analysis.' : 'Browse ranked NSE setups and market context.'}</span>
           </span>
-          <span className="hero-preview-arrow" aria-hidden="true">→</span>
+          <span className="hero-preview-arrow"><Icon name="arrow-right" size={20} /></span>
         </Link>}
       {row && (
         <div className="kv kv-3" style={{ marginTop: 14 }}>

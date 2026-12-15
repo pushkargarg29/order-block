@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ScanRow, Timeframe } from '@/lib/types';
+import type { ScanResult, ScanRow, Timeframe } from '@/lib/types';
 import { useScan } from '../useScan';
 import { P, hexRgb, proj, rot, rgba, type V3, type View } from './engine';
 import { useOrbit } from './useOrbit';
@@ -31,8 +31,21 @@ function globePoint(row: ScanRow): V3 {
 
 export default function MarketGlobe() {
   const [tf, setTf] = useTimeframe();
-  const [filter, setFilter] = useState<PointFilter>('all');
   const { data, error, loading } = useScan(tf);
+
+  if (loading && !data) return <div className="skeleton" style={{ height: 420 }} />;
+  if (error && !data) return <div className="notice err" role="alert">⚠ {error}</div>;
+  if (!data?.rows.length) return <div className="notice">Market data will appear after the next scan is complete.</div>;
+
+  return <MarketGlobeContent data={data} tf={tf} setTf={setTf} />;
+}
+
+function MarketGlobeContent({ data, tf, setTf }: {
+  data: ScanResult;
+  tf: Timeframe;
+  setTf: (timeframe: Timeframe) => void;
+}) {
+  const [filter, setFilter] = useState<PointFilter>('all');
   const router = useRouter();
   const [tip, setTip] = useState<{ x: number; y: number; row: ScanRow } | null>(null);
   const hits = useRef<Hit[]>([]);
@@ -212,10 +225,6 @@ export default function MarketGlobe() {
       if (hit) router.push(`/chart/${encodeURIComponent(hit.row.symbol)}?tf=${tf}`);
     }
   });
-
-  if (loading && !data) return <div className="skeleton" style={{ height: 420 }} />;
-  if (error && !data) return <div className="notice err" role="alert">⚠ {error}</div>;
-  if (!data?.rows.length) return <div className="notice">Market data will appear after the next scan is complete.</div>;
 
   const bulls = data.rows.filter(row => !row.choppy && row.bias === 'bullish').length;
   const bears = data.rows.filter(row => !row.choppy && row.bias === 'bearish').length;

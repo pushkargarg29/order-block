@@ -13,6 +13,7 @@ import MarketUniverse3D from '@/components/three/MarketUniverse3D';
 import ScanOverview from '@/components/ScanOverview';
 import { f2, pct } from '@/components/fmt';
 import { RegimeBar, CtxChips, ModelBadge, EnrichmentCoverage, ScanDiagnostics } from '@/components/Context';
+import Icon from '@/components/Icon';
 
 function Tile({ r, i, side, live, tf }: { r: ScanRow; i: number; side: 'bull' | 'bear'; live?: { ltp: number; changePct: number }; tf: Timeframe }) {
   const ch = live?.changePct ?? r.changePct;
@@ -75,13 +76,13 @@ export default function BoardClient({ initial = null }: { initial?: ScanResult |
 
       <div className="board">
         <div className="card" style={{ padding: 'var(--card-padding)' }}>
-          <h3 className="bull" style={{ marginBottom: 14 }}>↗ Bullish setups — highest-ranked first</h3>
+          <h3 className="bull" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}><Icon name="trend-up" size={18} />Bullish setups — highest-ranked first</h3>
           {loading && !data ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 62, marginBottom: 10 }} />)
             : bulls.length ? bulls.map((r, i) => <Tile key={r.symbol} r={r} i={i} side="bull" live={live[r.symbol]} tf={tf} />)
             : <p className="muted">No qualifying bullish setups are currently available.</p>}
         </div>
         <div className="card" style={{ padding: 'var(--card-padding)' }}>
-          <h3 className="bear" style={{ marginBottom: 14 }}>↘ Bearish setups — highest-ranked first</h3>
+          <h3 className="bear" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}><Icon name="trend-down" size={18} />Bearish setups — highest-ranked first</h3>
           {loading && !data ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 62, marginBottom: 10 }} />)
             : bears.length ? bears.map((r, i) => <Tile key={r.symbol} r={r} i={i} side="bear" live={live[r.symbol]} tf={tf} />)
             : <p className="muted">No qualifying bearish setups are currently available.</p>}

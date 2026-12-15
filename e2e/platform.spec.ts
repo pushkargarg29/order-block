@@ -107,6 +107,48 @@ test('timeframe selections stay isolated to their page', async ({ page }) => {
   await expect(page.getByRole('tab', { name: '1H' })).toHaveAttribute('aria-selected', 'true');
 });
 
+test('market globe canvas draws a populated scan', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => sessionStorage.setItem('stoclio:terms-accepted', 'true'));
+  await page.route('**/api/scan?**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await route.fulfill({ json: {
+      ...emptyScan,
+      at: Date.now(),
+      total: 1,
+      scanned: 1,
+      scanCoverage: 1,
+      rows: [{
+        symbol: 'RELIANCE', name: 'Reliance Industries', ltp: 2500, changePct: 0.8,
+        bias: 'bullish', score: 78, pModel: null, rank: 82, signed: 78, choppy: false,
+        er: 0.5, rsi: 57, rvol: 1.2, atrPct: 1.5, zone: null,
+        support: null, resistance: null, liquidity: null, plan: null, lastEvent: null, sweep: null,
+        ctx: {
+          oi: null, htf: null, regime: null, walls: null,
+          flags: { ban: false, earnings: null }, adjustments: []
+        }
+      }]
+    } });
+  });
+  await stubJson(page, '**/api/quotes?**', { at: Date.now(), coverage: 0, quotes: {} });
+
+  await page.goto('/');
+  const canvas = page.getByRole('img', { name: /Interactive market globe showing 1/ });
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => canvas.evaluate(node => {
+    const canvas = node as HTMLCanvasElement;
+    const context = canvas.getContext('2d');
+    if (!context) return 0;
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 3; i < data.length; i += 16) if (data[i] > 0) count++;
+    return count;
+  })).toBeGreaterThan(100);
+  expect(errors).toEqual([]);
+});
+
 test('terms, primary navigation, and options contract chart work end to end', async ({ page }) => {
   const errors: string[] = [];
   const chartTimeframes: string[] = [];

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { isTimeframe, TIMEFRAMES, type Timeframe } from '@/lib/types';
 import { marketScanIntent } from '@/lib/stoclio-ai';
+import Icon from './Icon';
 
 type Message = { role: 'assistant' | 'user'; text: string };
 type StockChoice = { symbol: string; name: string };
@@ -195,7 +196,7 @@ export default function StoclioAI() {
           <form className="stoclio-ai-form" onSubmit={submit}>
             <label className="sr-only" htmlFor="stoclio-ai-question">Ask Stoclio AI</label>
             <input id="stoclio-ai-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask about this setup…" maxLength={500} disabled={busy} />
-            <button type="submit" disabled={busy || !question.trim()} aria-label="Send question">↑</button>
+            <button type="submit" disabled={busy || !question.trim()} aria-label="Send question"><Icon name="send" size={17} /></button>
           </form>
           <p className="stoclio-ai-disclaimer">Specialized Stoclio analysis—not a general-purpose AI or trade recommendation. Uses available Stoclio data; no external AI service.</p>
         </section>

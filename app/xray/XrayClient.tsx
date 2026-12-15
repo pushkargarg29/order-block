@@ -11,6 +11,7 @@ import { f2, pct } from '@/components/fmt';
 import { RegimeBar, ModelBadge, ScoreDetails, EnrichmentCoverage, ScanDiagnostics } from '@/components/Context';
 import MarketUniverse3D from '@/components/three/MarketUniverse3D';
 import ScanOverview from '@/components/ScanOverview';
+import Icon from '@/components/Icon';
 
 type Key = 'symbol' | 'ltp' | 'changePct' | 'score' | 'rank' | 'er' | 'rsi' | 'rvol' | 'atrPct' | 'dist' | 'rr' | 'oi' | 'htf' | 'pcr';
 const val = (r: ScanRow, k: Key): number | string => {
@@ -38,7 +39,7 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
     return [...r].sort((a, b) => { const A = val(a, sort.k), B = val(b, sort.k); return (A > B ? 1 : A < B ? -1 : 0) * sort.d; });
   }, [data, q, bias, inZone, oiOk, htfOk, hideBan, sort]);
 
-  const th = (k: Key, label: string) => <th onClick={() => setSort(s => ({ k, d: s.k === k ? (s.d === 1 ? -1 : 1) : -1 }))}>{label}{sort.k === k ? (sort.d === -1 ? ' ↓' : ' ↑') : ''}</th>;
+  const th = (k: Key, label: string) => <th onClick={() => setSort(s => ({ k, d: s.k === k ? (s.d === 1 ? -1 : 1) : -1 }))}>{label}{sort.k === k && <Icon name={sort.d === -1 ? 'sort-down' : 'sort-up'} size={14} className="sort-icon" />}</th>;
 
   return (
     <div className="container">
@@ -86,7 +87,7 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
                   <td className="mono dim">{r.plan ? `${f2(r.plan.entry)} / ${f2(r.plan.sl)} / ${r.plan.tps.map(t => f2(t.price)).join(' · ')}` : '—'}</td>
                   <td className="mono">{r.plan ? r.plan.rr.toFixed(2) : '—'}</td>
                   <td className="mono">{r.er.toFixed(2)}</td><td className="mono">{r.rsi.toFixed(1)}</td><td className="mono">{r.rvol.toFixed(2)}</td><td className="mono">{r.atrPct.toFixed(2)}</td>
-                  <td className={r.lastEvent ? (r.lastEvent.dir === 'bull' ? 'bull' : 'bear') : 'dim'}>{r.lastEvent ? `${r.lastEvent.kind} ${r.lastEvent.dir === 'bull' ? '↑' : '↓'}` : '—'}</td>
+                  <td className={r.lastEvent ? (r.lastEvent.dir === 'bull' ? 'bull' : 'bear') : 'dim'}>{r.lastEvent ? <span aria-label={`${r.lastEvent.kind} ${r.lastEvent.dir === 'bull' ? 'up' : 'down'}`}>{r.lastEvent.kind} <Icon name={r.lastEvent.dir === 'bull' ? 'trend-up' : 'trend-down'} size={14} /></span> : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -125,7 +126,7 @@ export default function XrayClient({ initial = null }: { initial?: ScanResult | 
                   <div><small>Efficiency ratio / RSI</small><b>{r.er.toFixed(2)} / {r.rsi.toFixed(1)}</b></div>
                   <div><small>Relative volume / ATR</small><b>{r.rvol.toFixed(2)}× / {r.atrPct.toFixed(2)}%</b></div>
                   <div><small>Market flags</small><b>{r.ctx.flags.ban ? 'F&O ban' : r.ctx.flags.earnings ? `Results ${r.ctx.flags.earnings}` : 'None'}</b></div>
-                  <div><small>Most recent event</small><b>{r.lastEvent ? `${r.lastEvent.kind} ${r.lastEvent.dir === 'bull' ? '↑' : '↓'}` : '—'}</b></div>
+                  <div><small>Most recent event</small><b>{r.lastEvent ? <span aria-label={`${r.lastEvent.kind} ${r.lastEvent.dir === 'bull' ? 'up' : 'down'}`}>{r.lastEvent.kind} <Icon name={r.lastEvent.dir === 'bull' ? 'trend-up' : 'trend-down'} size={14} /></span> : '—'}</b></div>
                 </div>
                 <ScoreDetails pModel={r.pModel} score={r.score} rank={r.rank} fitted={!!data?.model.fitted} ctx={r.ctx} />
               </details>

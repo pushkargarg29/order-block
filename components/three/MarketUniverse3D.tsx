@@ -6,6 +6,7 @@ import { P, hexRgb, label, rgba, rot, proj, type V3, type View } from './engine'
 import { useOrbit } from './useOrbit';
 import Controls3D from './Controls';
 import { f2, pct } from '../fmt';
+import Icon from '../Icon';
 
 const BULL = hexRgb('#34d399'), BEAR = hexRgb('#f87171'), CHOP = hexRgb('#a1a1aa');
 const S = 4; // half-size of the world cube
@@ -119,7 +120,7 @@ export default function MarketUniverse3D({ rows, tf = '15m', height = 520 }: { r
             <b>{r.symbol}</b> <span className="mono">{f2(r.ltp)}</span> <span className={`mono ${(r.changePct ?? 0) >= 0 ? 'bull' : 'bear'}`}>{pct(r.changePct)}</span>
             <div className="dim">{r.choppy ? 'Range-bound' : r.bias} · Score {r.score} · Relative volume {r.rvol.toFixed(2)}×</div>
             {r.zone && <div className="dim">Order block {f2(r.zone.bottom)}–{f2(r.zone.top)}</div>}
-            <div className="grad" style={{ fontWeight: 700 }}>View chart →</div>
+            <div className="grad" style={{ fontWeight: 700 }}>View chart <Icon name="arrow-right" size={14} /></div>
           </div>
         )}
       </div>

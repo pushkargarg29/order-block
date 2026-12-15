@@ -3,6 +3,8 @@ import type { Context, RegimeInfo, Bias, ScanResult } from '@/lib/types';
 import { f2, pct } from './fmt';
 import { availabilityLabel, coverageLabel } from '@/lib/scan-health';
 import { fmtIST } from '@/lib/time';
+import type { ReactNode } from 'react';
+import Icon from './Icon';
 
 const trendLabel = (t: number) => (t > 0.2 ? 'Up' : t < -0.2 ? 'Down' : 'Flat');
 const trendCls = (t: number) => (t > 0.2 ? 'bull' : t < -0.2 ? 'bear' : 'muted');
@@ -75,13 +77,17 @@ export function RegimeBar({ r }: { r: RegimeInfo | null }) {
 
 /** Compact chips for board tiles / table rows */
 export function CtxChips({ c, max = 4 }: { c: Context; max?: number }) {
-  const chips: { t: string; cls: string; title?: string }[] = [];
-  if (c.flags.ban) chips.push({ t: 'F&O BAN', cls: 'bearp', title: 'Under an F&O ban; new derivative positions are not permitted' });
-  if (c.flags.earnings) chips.push({ t: `Results ${c.flags.earnings.slice(5)}`, cls: 'goldp' });
-  if (c.oi && c.oi.buildup !== 'Neutral') chips.push({ t: c.oi.buildup, cls: c.oi.signal > 0 ? 'bullp' : 'bearp', title: `Futures open-interest change: ${pct(c.oi.oiChgPct)}` });
-  if (c.htf) for (const f of c.htf.frames) chips.push({ t: `${f.tf.toUpperCase()} ${f.label === 'neutral' ? '–' : f.label === 'bullish' ? '↑' : '↓'}`, cls: biasCls(f.label) });
-  if (c.regime?.against) chips.push({ t: `Against ${c.regime.ref}`, cls: 'bearp', title: 'Signal conflicts with the reference index trend' });
-  return <span className="chips">{chips.slice(0, max).map(x => <span key={x.t} className={`chip ${x.cls}`} title={x.title}>{x.t}</span>)}</span>;
+  const chips: { key: string; t: ReactNode; cls: string; title?: string }[] = [];
+  if (c.flags.ban) chips.push({ key: 'ban', t: 'F&O BAN', cls: 'bearp', title: 'Under an F&O ban; new derivative positions are not permitted' });
+  if (c.flags.earnings) chips.push({ key: 'earnings', t: `Results ${c.flags.earnings.slice(5)}`, cls: 'goldp' });
+  if (c.oi && c.oi.buildup !== 'Neutral') chips.push({ key: 'oi', t: c.oi.buildup, cls: c.oi.signal > 0 ? 'bullp' : 'bearp', title: `Futures open-interest change: ${pct(c.oi.oiChgPct)}` });
+  if (c.htf) for (const f of c.htf.frames) chips.push({
+    key: `htf-${f.tf}`,
+    t: <>{f.tf.toUpperCase()} {f.label === 'neutral' ? '–' : <Icon name={f.label === 'bullish' ? 'trend-up' : 'trend-down'} size={12} />}</>,
+    cls: biasCls(f.label)
+  });
+  if (c.regime?.against) chips.push({ key: 'regime', t: `Against ${c.regime.ref}`, cls: 'bearp', title: 'Signal conflicts with the reference index trend' });
+  return <span className="chips">{chips.slice(0, max).map(x => <span key={x.key} className={`chip ${x.cls}`} title={x.title}>{x.t}</span>)}</span>;
 }
 
 export function ScoreBreakdown({ p, score, ctx, fitted }: { p: number | null; score: number; ctx: Context | null; fitted: boolean }) {
