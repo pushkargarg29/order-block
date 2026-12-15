@@ -7,10 +7,11 @@ Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login
 - **Watchlist** (`/watchlist`) — save up to 30 active F&O symbols in the browser; see live prices, selected-timeframe rank and bias, order-block distance, trade levels and OI / HTF context together.
 - **Stoclio AI** — an in-house, data-grounded assistant for explaining a stock's setup, score, levels and data freshness; no external AI service.
 - **Order Block Charts** (`/chart`) — search for an active F&O stock, then view order blocks, FVGs, liquidity pools, sweeps, BOS/CHoCH, EMA 20/50, trade plan, **option OI walls & max pain**, score breakdown, OI / HTF / regime / option-chain panels and a **per-stock backtest**. Interactive 2D charts use TradingView Lightweight Charts; the chart displays its required attribution.
+- **Option Chain** (`/options`) — search active NSE F&O stocks, view every available expiry and strike, compare call/put prices, OI, OI change and IV, and load a separate premium chart for any contract. Chain snapshots refresh about every 10 seconds during weekday market hours and every 60 seconds outside them; contract charts load on demand.
 - **Market X-Ray** (`/xray`) — full quant table with OI build-up, HTF alignment, reference index, OI walls, PCR, flags; filters + CSV export.
 - **Scan diagnostics** — inspect scan/quote coverage, failed symbols, quote sample time, regime/calendar availability and candidate-level OI/options enrichment on the homepage, Liquidity Board, Trade Plans and Market X-Ray.
 - **Methodology** — every rule and weight.
-- **Seven timeframes** — 1m, 5m, 15m, 30m, 1h, 4h and 1d across scans, charts, plans, X-Ray and backtests.
+- **Six timeframes** — 5m, 15m, 30m, 1h, 4h and 1d across scans, charts, plans, X-Ray and backtests.
 - **Long-range daily data** — daily charts and per-stock backtests use up to 10 years of history; universe scans stay on a shorter cached window, and intraday history remains provider-limited.
 
 ## The five institutional modules
@@ -29,10 +30,12 @@ cp .env.example .env.local     # set your Upstox token
 npm run dev
 ```
 
+Run the browser end-to-end checks with `npm run test:e2e`; install Chromium and its system dependencies with `npx playwright install --with-deps chromium`.
+
 ## Fit and evaluate the model (required before production use)
 ```bash
 npm run backtest -- --tf 15m              # one timeframe (≈ 7 requests per stock)
-npm run backtest -- --tf all              # all seven timeframes (run at different times — rate limits)
+npm run backtest -- --tf all              # all six supported timeframes (run at different times — rate limits)
 npm run backtest -- --tf 15m --limit 50   # quick test on 50 stocks
 ```
 When the data-quality checks pass, this writes `lib/model-weights.json` and a report in `reports/backtest-<tf>.md` (out-of-sample AUC, Brier, reliability table, and strategy hit-rate, expectancy, profit factor and drawdown). The chronological split keeps all trades with the same entry timestamp in one partition and purges training trades that have not exited before the test period. Full-sample results are labeled descriptive, not validation. Fitting is skipped unless at least 80% of requested symbols have 120 or more valid candles, there are 300 trades, and both outcomes have at least 10 examples in each split; skipped runs leave existing model weights unchanged.
@@ -46,17 +49,20 @@ Review the out-of-sample metrics, then commit the JSON and redeploy; the site ba
 ## Rate limits & refresh (important)
 Upstox allows **500 requests/min and 2,000 per 30 min per API**. Stoclio stays inside this by:
 - sharing daily and intraday candle history, quotes, and derivatives data through Next.js Data Cache across server instances,
-- refreshing today's 1-minute candles about every minute and 5-minute candles about every 4 minutes, and patching the forming bar with the live price,
+- refreshing chart snapshots no more than once per minute intraday (daily charts about every five minutes), while live WebSocket prices patch the forming bar,
+- refreshing intraday scans about once per minute and daily scans about every three minutes,
+- caching shared five-minute intraday history for up to four minutes during market hours; minute-level scan snapshots still patch the latest candle with shared quotes,
 - one shared 4-second quote cache for all visitors,
 - OI for the top 60 and option chains for the top 25 candidates per scan (10-minute cache).
 
-The **first cold scan** downloads history for the whole universe and may take longer than five seconds; the 1-minute scan fetches a higher-resolution candle series and can take longer still. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required.
+The **first cold scan** downloads and analyzes history across the full F&O universe, so it can exceed ten seconds. Cached snapshots remain available while refreshes run, and a provider cooldown is reported rather than presenting incomplete coverage as a successful scan. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required.
 
 ## Limitations
 - Module adjustments (OI, regime, walls, results) are documented heuristics, not fitted — Upstox does not provide historical OI / option chains for a fair backtest.
 - The offline backtest uses today's F&O list (survivorship bias).
 - The results calendar comes from NSE's website and may be blocked from cloud IPs; the UI then shows "calendar unavailable".
-- Prices are polled (5 s), not tick-by-tick; true ticks need the Upstox WebSocket on an always-on server.
+- Live prices use the Upstox WebSocket during market hours, with polling as a fallback; WebSocket availability depends on the provider connection.
+- The displayed market-session state uses NSE weekday trading hours and does not include an exchange holiday calendar. Closed-session option prices use the provider-reported close; provider snapshots may be delayed or incomplete.
 
 ## Security
 Per-request nonce CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`), `X-Frame-Options: DENY`, HSTS preload, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP, `poweredByHeader` off. API: same-origin enforcement, strict input validation, no-store responses, per-instance in-memory rate limits, and provider token never sent to the browser.
@@ -73,7 +79,7 @@ Per-request nonce CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 
 - **Data in the first page load:** Home, Liquidity Board, Trade Plans, Market X-Ray and every chart page are rendered on the server with the latest data already included (`lib/snapshot.ts`), so there is no wait for a second request.
 - **Shared snapshots:** the latest scan, the homepage hero and each chart are kept in the Next.js Data Cache, shared by all Vercel instances. New instances and new visitors get them immediately while a fresh copy is computed in the background.
 - **Never block a page:** if a snapshot is not ready within about 0.5 s, the page is sent straight away with a skeleton and fills in as soon as data arrives.
-- **Instant navigation:** one shared client store across pages, last-seen data remembered in the browser, a scan preloaded on idle, charts preloaded on hover or tap, other timeframes preloaded in the background, and `app/loading.tsx` for immediate page transitions.
+- **Fast navigation:** one shared client store across pages, last-seen data remembered in the browser, the selected scan preloaded on idle, charts preloaded on hover or tap, timeframe-specific refresh intervals, and `app/loading.tsx` for immediate page transitions.
 - A five-second target applies to the application shell and warm cached responses. It cannot be guaranteed for a cold full-universe scan, a provider outage, or user-triggered backtests without changing the product’s data/compute architecture.
 
 ## Local environment

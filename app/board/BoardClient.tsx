@@ -70,7 +70,7 @@ export default function BoardClient({ initial = null }: { initial?: ScanResult |
         {loading && !data ? <div className="skeleton" style={{ height: view3d ? 480 : 220 }} />
           : view3d ? <MarketUniverse3D rows={rows} tf={tf} height={480} />
           : <Distribution rows={rows} onPick={s => router.push(`/chart/${encodeURIComponent(s)}?tf=${tf}`)} />}
-        {loading && !data && <p className="dim" style={{ marginTop: 10, fontSize: 13 }}>A cold scan can take longer while market history and context are collected. Scan status and coverage will appear when data is available; cached scans are generally faster.</p>}
+        {loading && !data && <p className="dim" style={{ marginTop: 10, fontSize: 13 }}>Loading the verified {tf.toUpperCase()} market snapshot…</p>}
       </div>
 
       <div className="board">

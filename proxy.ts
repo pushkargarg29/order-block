@@ -10,7 +10,7 @@ export function proxy(req: NextRequest) {
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob:`,
     `font-src 'self' data:`,
-    `connect-src 'self'`,
+    `connect-src 'self' wss://upstox.com wss://*.upstox.com`,
     `frame-src 'none'`,
     `frame-ancestors 'none'`,
     `object-src 'none'`,

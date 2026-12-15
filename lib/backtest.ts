@@ -35,7 +35,6 @@ export function isZoneAvailableAtTouch(invalidatedAt: number | null, touchT: num
 }
 
 export const HTF_MAP: Record<Timeframe, { tf: Timeframe | '1w'; bucket: (t: number) => number }[]> = {
-  '1m': [{ tf: '5m', bucket: intradayBucket(300_000) }, { tf: '15m', bucket: intradayBucket(900_000) }],
   '5m': [{ tf: '15m', bucket: intradayBucket(900000) }, { tf: '1h', bucket: intradayBucket(3600000) }],
   '15m': [{ tf: '1h', bucket: intradayBucket(3600000) }, { tf: '1d', bucket: dayBucket }],
   '30m': [{ tf: '1h', bucket: intradayBucket(3600000) }, { tf: '1d', bucket: dayBucket }],
@@ -167,7 +166,6 @@ export function summarize(trades: BtTrade[], costPct = 0.0006): BtStats {
 
 /** History used by the per-stock backtest API and the offline fitting script. */
 export const BT_HISTORY: Record<Timeframe, { unit: 'minutes' | 'hours' | 'days'; interval: number; days: number }> = {
-  '1m': { unit: 'minutes', interval: 1, days: 28 },
   '5m': { unit: 'minutes', interval: 5, days: 90 },
   '15m': { unit: 'minutes', interval: 15, days: 180 },
   '30m': { unit: 'minutes', interval: 30, days: 365 },

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { availabilityLabel, coverageLabel, scanErrorMessage } from '../lib/scan-health';
+import { availabilityLabel, coverageLabel, hasMinimumScanCoverage, scanErrorMessage, scanFailureCooldownMs } from '../lib/scan-health';
 import { answerMarketMovers, answerStoclioAI, isMarketScanQuestion, marketScanIntent, type InsightSnapshot } from '../lib/stoclio-ai';
+import { settleWithin } from '../lib/async';
 import type { ScanRow } from '../lib/types';
 import { addWatchlistSymbol, MAX_WATCHLIST_SIZE, normalizeWatchlist, removeWatchlistSymbol } from '../lib/watchlist';
 
@@ -52,6 +53,22 @@ test('coverage diagnostics distinguish missing data from zero coverage', () => {
   assert.equal(coverageLabel(Number.NaN), 'Not reported');
   assert.equal(coverageLabel(0), '0.0%');
   assert.equal(coverageLabel(0.875), '87.5%');
+  assert.equal(hasMinimumScanCoverage(200, 218), true);
+  assert.equal(hasMinimumScanCoverage(6, 218), false);
+  assert.equal(hasMinimumScanCoverage(0, 0), false);
+});
+
+test('scan failures honor upstream cooldowns before retrying', () => {
+  assert.equal(scanFailureCooldownMs({ retryAfterSeconds: 540 }), 540_000);
+  assert.equal(scanFailureCooldownMs({ retryAfterMs: 12_500 }), 12_500);
+  assert.equal(scanFailureCooldownMs(new Error('temporary failure')), 30_000);
+});
+
+test('bounded asynchronous work reports completion, failure, and timeout distinctly', async () => {
+  assert.deepEqual(await settleWithin(Promise.resolve('ready'), 50), { status: 'fulfilled', value: 'ready' });
+  const failure = new Error('provider failed');
+  assert.deepEqual(await settleWithin(Promise.reject(failure), 50), { status: 'rejected', error: failure });
+  assert.deepEqual(await settleWithin(new Promise(resolve => setTimeout(resolve, 30)), 1), { status: 'timeout' });
 });
 
 test('enrichment diagnostics distinguish unrequested data from unavailable requests', () => {
@@ -160,7 +177,8 @@ test('Stoclio AI sorts daily movers from quoted F&O stock changes, not setup ran
 
 test('Stoclio AI answers general platform questions without symbol data', () => {
   assert.match(answerStoclioAI('How are scores calculated?'), /score is a relative ranking/);
-  assert.match(answerStoclioAI('Which timeframes are supported?'), /1M, 5M, 15M, 30M, 1H, 4H, 1D/);
+  assert.match(answerStoclioAI('Which timeframes are supported?'), /5M, 15M, 30M, 1H, 4H, 1D/);
+  assert.doesNotMatch(answerStoclioAI('Which timeframes are supported?'), /1M/);
   assert.match(answerStoclioAI('What is Stoclio?'), /enter an active F&O symbol/i);
 });
 

@@ -12,10 +12,17 @@ import { getHistory } from '../lib/upstox';
 import { runBacktest, summarize, isSignal, BT_HISTORY } from '../lib/backtest';
 import { fitLogistic, predictWith, auc, brier, reliability, splitWalkForwardTrades } from '../lib/fit';
 import { FEATURE_NAMES } from '../lib/model';
-import type { BtStats, BtTrade, Timeframe } from '../lib/types';
-import { TIMEFRAMES } from '../lib/types';
+import { isTimeframe, TIMEFRAMES, type BtStats, type BtTrade, type Timeframe } from '../lib/types';
 
 const root = join(__dirname, '..');
+const arg = (k: string, d: string) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const tfArg = arg('tf', '15m');
+const tfs: Timeframe[] = tfArg === 'all' ? TIMEFRAMES : isTimeframe(tfArg) ? [tfArg] : [];
+if (!tfs.length) {
+  console.error(`Unsupported timeframe "${tfArg}". Choose ${TIMEFRAMES.join(', ')} or "all".`);
+  process.exit(1);
+}
+
 for (const f of ['.env.local', '.env']) {
   const p = join(root, f);
   if (existsSync(p)) for (const line of readFileSync(p, 'utf8').split(/\r?\n/)) {
@@ -24,9 +31,7 @@ for (const f of ['.env.local', '.env']) {
 }
 if (!process.env.UPSTOX_ACCESS_TOKEN) { console.error('UPSTOX_ACCESS_TOKEN missing (.env.local)'); process.exit(1); }
 
-const arg = (k: string, d: string) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
-const tfArg = arg('tf', '15m'), limit = +arg('limit', '1000'), costPct = +arg('cost', '0.0006');
-const tfs: Timeframe[] = tfArg === 'all' ? TIMEFRAMES : [tfArg as Timeframe];
+const limit = +arg('limit', '1000'), costPct = +arg('cost', '0.0006');
 
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 

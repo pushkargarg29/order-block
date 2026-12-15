@@ -10,9 +10,10 @@ import { initialScan, initialTop } from '@/lib/snapshot';
 const products = [
   { title: 'Liquidity Board', href: '/board', description: 'Ranked setups across NSE F&O.' },
   { title: 'Watchlist', href: '/watchlist', description: 'Keep your key stocks in view.' },
-  { title: 'Order Block Charts', href: '/chart', description: 'Explore market structure in 7 timeframes.' },
+  { title: 'Order Block Charts', href: '/chart', description: 'Explore market structure in 6 timeframes.' },
   { title: 'Trade Plans', href: '/plans', description: 'Clear entries, stops and targets.' },
-  { title: 'Market X-Ray', href: '/xray', description: 'Scan the full F&O universe.' }
+  { title: 'Market X-Ray', href: '/xray', description: 'Scan the full F&O universe.' },
+  { title: 'Option Chain', href: '/options', description: 'All strikes and expiries with contract charts.' }
 ];
 
 const pipeline = [
@@ -33,10 +34,10 @@ const modules = [
 
 const faq = [
   ['Which stocks does Stoclio cover?', 'NSE equities with an active stock-futures contract. The list refreshes automatically from the exchange instrument list to include additions and remove expired or inactive contracts.'],
-  ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), live prices stream for active F&O stocks, with shared quote polling as a fallback. Intraday scans target a refresh about every 45 seconds and daily scans about every three minutes; chart candles refresh every five seconds for 1-minute charts, every 15 seconds for other intraday charts, and every minute for daily charts. These are polling and cache targets, not guarantees; check the data-status badge for actual freshness. Outside market hours, the latest available session is shown.'],
+  ['How frequently is market data updated?', 'During market hours (09:15–15:30 IST), live prices stream for active F&O stocks, with quote polling as a fallback. Intraday scans and chart snapshots refresh about once per minute; daily scans refresh about every three minutes and daily charts about every five minutes. These are cache targets, not guarantees; cold scans depend on provider response and quota. Check the data-status badge for actual freshness. Outside market hours, the latest available session is shown.'],
   ['How are entry, stop loss and TP1–TP3 set?', 'Entry is set at the order-block edge, with the stop 0.2 ATR beyond the block. TP1, TP2 and TP3 are set at a minimum of 1R, 2R and 3R, respectively, and may align with nearby liquidity, swing levels or options open-interest walls. The plan allocates 50% at TP1, 30% at TP2 and 20% at TP3, moving the stop to entry after TP1. Plans are not shown for range-bound stocks.'],
   ['What does the score mean?', 'The score ranks setups using the model output, market context and distance to the order block. Prior weights are used until a model is fitted, and neither prior nor fitted outputs guarantee calibrated probabilities or future performance.'],
-  ['Which timeframes are supported?', '1-minute, 5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked. One-minute candles use their own market-data history and can take longer on a cold scan.'],
+  ['Which timeframes are supported?', '5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked.'],
   ['Do I need an account?', 'No. Stoclio is free to use and does not require an account or login. It does not use tracking cookies.'],
   ['Does Stoclio provide investment advice?', 'No. Stoclio is an analytics platform, not a SEBI-registered investment adviser. Its levels and scores are algorithmic and may be inaccurate. Trading derivatives involves a substantial risk of loss.']
 ];
@@ -65,7 +66,7 @@ export default async function Home() {
               <Link href="/board" className="btn btn-primary">Explore the Liquidity Board <span aria-hidden="true">↗</span></Link>
               <a href="/methodology" className="btn">Explore methodology <span aria-hidden="true">→</span></a>
             </div>
-            <p className="hero-footnote">7 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
+            <p className="hero-footnote">6 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
           </div>
           <TiltCard max={4}>
             <div className="card glass hero-card">

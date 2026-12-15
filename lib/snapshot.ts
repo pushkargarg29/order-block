@@ -5,9 +5,12 @@ import type { Analysis, Candle, ScanResult, ScanRow, Timeframe } from './types';
 import { scan } from './scanner';
 import { findSymbol } from './instruments';
 import { analyzeSymbol } from './pipeline';
-import { getCandles, getDailyHistory } from './upstox';
+import { getCandles, getDailyHistory, UpstoxError } from './upstox';
 import { publicRegime } from './context';
 import { modelInfo } from './model';
+import { hasMinimumScanCoverage } from './scan-health';
+import { chartCacheSeconds, scanCacheSeconds } from './refresh-policy';
+import { isMarketOpen } from './time';
 
 /**
  * Shared snapshots in the Next.js Data Cache: every server instance (including brand-new cold ones)
@@ -15,6 +18,7 @@ import { modelInfo } from './model';
  * and recomputes in the background (stale-while-revalidate).
  */
 const sleep = (ms: number) => new Promise<undefined>(r => setTimeout(() => r(undefined), ms));
+const isProductionBuild = process.env.NEXT_PHASE === 'phase-production-build';
 
 async function viaCache<T>(key: string[], revalidate: number, fn: () => Promise<T>): Promise<T> {
   return unstable_cache(fn, ['stoclio-snap-v8', ...key], { revalidate })();
@@ -29,12 +33,17 @@ async function within<T>(p: Promise<T>, waitMs: number): Promise<T | null> {
 }
 
 // ---------- full scan ----------
-export const getScan = (tf: Timeframe) => viaCache<ScanResult>(['scan', tf], tf === '1d' ? 120 : 30, () => scan(tf));
-export const initialScan = (tf: Timeframe, waitMs = 450) => within(getScan(tf), waitMs);
+export const getScan = (tf: Timeframe) => viaCache<ScanResult>(['scan', tf], scanCacheSeconds(tf, isMarketOpen()), () => scan(tf)).then(result => {
+  if (!hasMinimumScanCoverage(result.scanned, result.total)) {
+    throw new UpstoxError('Market scan is incomplete because market-data coverage is too low. Please retry shortly.', 503);
+  }
+  return result;
+});
+export const initialScan = (tf: Timeframe, waitMs = 450) => isProductionBuild ? Promise.resolve(null) : within(getScan(tf), waitMs);
 
 // ---------- homepage hero (#1 setup + chart) ----------
 export type Top = { tf: Timeframe; row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
-export const getTop = (tf: Timeframe = '15m') => viaCache<Top>(['top', tf], tf === '1d' ? 120 : 30, async () => {
+export const getTop = (tf: Timeframe = '15m') => viaCache<Top>(['top', tf], scanCacheSeconds(tf, isMarketOpen()), async () => {
   const s = await getScan(tf);
   const row = s.rows.filter(x => x.bias !== 'neutral' && !x.choppy && x.zone && !x.ctx.flags.ban).sort((a, b) => b.rank - a.rank)[0] ?? null;
   if (!row) return { tf, row: null, candles: [], analysis: null, at: s.at };
@@ -51,7 +60,7 @@ export const getTop = (tf: Timeframe = '15m') => viaCache<Top>(['top', tf], tf =
   }
   return { tf, row, candles, analysis: null, at: s.at };
 });
-export const initialTop = (tf: Timeframe = '15m', waitMs = 450) => within(getTop(tf), waitMs);
+export const initialTop = (tf: Timeframe = '15m', waitMs = 450) => isProductionBuild ? Promise.resolve(null) : within(getTop(tf), waitMs);
 
 // ---------- per-symbol chart ----------
 export type ChartPayload = Awaited<ReturnType<typeof buildChart>>;
@@ -71,5 +80,5 @@ async function buildChart(symbol: string, tf: Timeframe) {
     quote: r.quote, regime: r.regime ? publicRegime(r.regime) : null, model: modelInfo(tf), at: Date.now()
   };
 }
-export const getChart = (symbol: string, tf: Timeframe) => viaCache([tf === '1d' ? 'chart-daily-10y-fno-v3' : 'chart-fno-v2', symbol, tf], tf === '1d' ? 60 : 5, () => buildChart(symbol, tf));
-export const initialChart = (symbol: string, tf: Timeframe, waitMs = 600) => within(getChart(symbol, tf), waitMs);
+export const getChart = (symbol: string, tf: Timeframe) => viaCache([tf === '1d' ? 'chart-daily-10y-fno-v3' : 'chart-fno-v2', symbol, tf], chartCacheSeconds(tf), () => buildChart(symbol, tf));
+export const initialChart = (symbol: string, tf: Timeframe, waitMs = 600) => isProductionBuild ? Promise.resolve(null) : within(getChart(symbol, tf), waitMs);

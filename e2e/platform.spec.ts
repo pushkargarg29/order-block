@@ -1,0 +1,189 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const expiry = '2026-12-31';
+const universe = {
+  count: 2,
+  symbols: [
+    { symbol: 'RELIANCE', name: 'Reliance Industries' },
+    { symbol: 'TCS', name: 'Tata Consultancy Services' }
+  ]
+};
+const emptyScan = {
+  tf: '15m',
+  at: Date.now(),
+  total: 2,
+  scanned: 2,
+  failed: 0,
+  rows: [],
+  regime: null,
+  model: { fitted: false, trainedAt: null, samples: 0 }
+};
+const candles = Array.from({ length: 60 }, (_, index) => {
+  const close = 25000 + index * 2;
+  return {
+    t: Date.parse('2026-12-14T09:15:00+05:30') + index * 900_000,
+    o: close - 1,
+    h: close + 2,
+    l: close - 2,
+    c: close,
+    v: 1000 + index
+  };
+});
+
+async function stubJson(page: Page, pattern: string, body: unknown) {
+  await page.route(pattern, route => route.fulfill({ json: body }));
+}
+
+async function acceptTerms(page: Page) {
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Terms & risk notice' });
+  if (await dialog.isVisible()) {
+    const accept = dialog.getByRole('button', { name: 'Accept and enter' });
+    await expect(accept).toBeDisabled();
+    await dialog.getByRole('checkbox').check();
+    await accept.click();
+    await expect(dialog).toBeHidden();
+  }
+}
+
+test('terms, primary navigation, and options contract chart work end to end', async ({ page }) => {
+  const errors: string[] = [];
+  const chartTimeframes: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await stubJson(page, '**/api/universe', universe);
+  await stubJson(page, '**/api/scan?**', emptyScan);
+  await stubJson(page, '**/api/quotes?**', { at: Date.now(), coverage: 0, quotes: {} });
+
+  await page.route('**/api/options/chart?**', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    chartTimeframes.push(params.get('tf') ?? '');
+    await route.fulfill({
+      json: {
+        symbol: 'RELIANCE',
+        expiry,
+        strike: 25000,
+        right: 'CE',
+        timeframe: params.get('tf') ?? '5m',
+        candles,
+        at: Date.now()
+      }
+    });
+  });
+  await page.route('**/api/options?**', route => route.fulfill({
+    json: {
+      symbol: 'RELIANCE',
+      name: 'Reliance Industries',
+      expiry,
+      expiries: [expiry],
+      lotSize: 250,
+      spot: 25000,
+      rows: [
+        {
+          strike: 25000,
+          call: { ltp: null, close: 150, volume: 1000, oi: 5000, previousOi: 4500, bid: null, bidQuantity: null, ask: null, askQuantity: null, iv: 18, delta: 0.5, gamma: null, theta: null, vega: null, probabilityOfProfit: null },
+          put: { ltp: null, close: 145, volume: 900, oi: 6000, previousOi: 5500, bid: null, bidQuantity: null, ask: null, askQuantity: null, iv: 19, delta: -0.5, gamma: null, theta: null, vega: null, probabilityOfProfit: null }
+        },
+        {
+          strike: 25100,
+          call: { ltp: null, close: 100, volume: 500, oi: 3000, previousOi: 2800, bid: null, bidQuantity: null, ask: null, askQuantity: null, iv: 17, delta: 0.4, gamma: null, theta: null, vega: null, probabilityOfProfit: null },
+          put: null
+        }
+      ],
+      metrics: { callOi: 8000, putOi: 6000, pcr: 0.75, maxPain: 25000, atmStrike: 25000 },
+      marketOpen: false,
+      at: Date.now()
+    }
+  }));
+
+  await acceptTerms(page);
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Option Chain' }).click();
+  await expect(page.getByRole('heading', { name: 'Options Chain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'RELIANCE option chain' })).toBeVisible();
+
+  await page.getByLabel('Filter strike').fill('25000');
+  await expect(page.getByRole('button', { name: `Show chart for RELIANCE ${expiry} 25000 CE` })).toBeVisible();
+  await page.getByRole('button', { name: `Show chart for RELIANCE ${expiry} 25000 CE` }).click();
+  await expect(page.getByRole('heading', { name: `RELIANCE ${expiry} 25000 CE` })).toBeVisible();
+
+  await page.getByRole('tab', { name: '15m' }).click();
+  await expect.poll(() => chartTimeframes).toContain('15m');
+  expect(errors).toEqual([]);
+});
+
+test('watchlist search adds and removes an active symbol', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => sessionStorage.setItem('stoclio:terms-accepted', 'true'));
+  await stubJson(page, '**/api/universe', universe);
+  await stubJson(page, '**/api/scan?**', emptyScan);
+  await stubJson(page, '**/api/quotes?**', { at: Date.now(), coverage: 0, quotes: {} });
+
+  await page.goto('/watchlist');
+  await expect(page.getByRole('heading', { name: 'Watchlist' })).toBeVisible();
+  await page.getByLabel('Add an active NSE F&O stock').fill('RELIANCE');
+  await page.getByRole('option').getByRole('button').click();
+
+  await expect(page.getByRole('status')).toContainText('RELIANCE added to your watchlist.');
+  const card = page.getByRole('article').filter({ hasText: 'RELIANCE' });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Remove RELIANCE from watchlist' }).click();
+  await expect(page.getByText('Build your personal market desk')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('stock chart controls load a simulated backtest', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => sessionStorage.setItem('stoclio:terms-accepted', 'true'));
+  await stubJson(page, '**/api/universe', universe);
+  await stubJson(page, '**/api/scan?**', emptyScan);
+  await stubJson(page, '**/api/quotes?**', { at: Date.now(), coverage: 0, quotes: {} });
+  await stubJson(page, '**/api/candles?**', {
+    symbol: 'RELIANCE',
+    name: 'Reliance Industries',
+    lot: 250,
+    tf: '15m',
+    candles,
+    analysis: null,
+    ctx: null,
+    regime: null,
+    model: { fitted: false, trainedAt: null },
+    quote: null,
+    at: Date.now()
+  });
+  await stubJson(page, '**/api/backtest?**', {
+    symbol: 'RELIANCE',
+    tf: '15m',
+    strategy: 'ema-crossover',
+    bars: 100,
+    from: candles[0].t,
+    to: candles[candles.length - 1].t,
+    quant: {
+      strategy: 'ema-crossover',
+      trades: 0,
+      winRate: 0,
+      expectancyR: 0,
+      profitFactor: null,
+      maxDrawdownR: 0,
+      recent: []
+    },
+    model: { fitted: false, trainedAt: null, samples: 0, oos: null },
+    costPctPerSide: 0.06
+  });
+
+  await page.goto('/chart');
+  await page.getByRole('combobox', { name: 'Search active NSE F&O stocks by symbol or company name' }).fill('RELIANCE');
+  await page.getByRole('option').getByRole('button').click();
+  await expect(page).toHaveURL(/\/chart\/RELIANCE/);
+  await expect(page.getByRole('heading', { name: 'RELIANCE', exact: true })).toBeVisible();
+
+  await page.getByRole('tab', { name: '3D' }).click();
+  await expect(page.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: '2D' }).click();
+  await page.getByLabel('Chart strategy').selectOption('ema-crossover');
+  await page.getByRole('button', { name: 'Run backtest' }).click();
+  await expect(page.getByText('100 bars')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recent simulated trades' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

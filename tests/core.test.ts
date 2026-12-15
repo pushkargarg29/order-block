@@ -6,9 +6,11 @@ import { buildPlan, buildSeries, detect } from '../lib/smc';
 import { BT_HISTORY, HTF_MAP, isDailyPlanTimeExit, isPlanEntryValid, isZoneAvailableAtTouch } from '../lib/backtest';
 import { planReadiness } from '../lib/plan-status';
 import { hasMarketSessionStartedToday } from '../lib/time';
-import { patchLast } from '../lib/upstox';
+import { get as upstoxGet, patchLast, retryAfterMs, retryDelay, UpstoxError } from '../lib/upstox';
+import { markProviderCooldown, providerCooldownRemainingMs } from '../lib/provider-cooldown';
 import { applyLiveCandle, decodeUpstoxFeed } from '../lib/upstox-feed';
-import { TIMEFRAMES, type Candle, type Zone } from '../lib/types';
+import { isTimeframe, TIMEFRAMES, type Candle, type Zone } from '../lib/types';
+import { chartCacheSeconds, chartRefreshMs, scanCacheSeconds, scanRefreshMs, today5mCacheMs } from '../lib/refresh-policy';
 
 const candle = (i: number, o: number, h: number, l: number, c: number, v = 100): Candle => ({
   t: i * 60_000, o, h, l, c, v
@@ -35,6 +37,45 @@ test('intraday session data is only requested after the NSE session starts on we
   assert.equal(hasMarketSessionStartedToday(new Date('2026-11-15T04:30:00.000Z')), false);
 });
 
+test('provider retry-after delays are honored only within the bounded retry window', () => {
+  const now = Date.parse('2026-12-15T10:00:00Z');
+  assert.equal(retryDelay(null, 0, now), 1000);
+  assert.equal(retryDelay('2', 0, now), 2000);
+  assert.equal(retryDelay('Tue, 15 Dec 2026 10:00:03 GMT', 0, now), 3000);
+  assert.equal(retryDelay('30', 0, now), null);
+  assert.equal(retryAfterMs('30', now), 30000);
+});
+
+test('provider cooldowns are shared by bucket and never shortened', () => {
+  const bucket = 'provider-test-shared';
+  const now = 1_000_000;
+  assert.equal(markProviderCooldown(bucket, 180_000, now), 180_000);
+  assert.equal(providerCooldownRemainingMs(bucket, now + 30_000), 150_000);
+  assert.equal(markProviderCooldown(bucket, 30_000, now + 30_000), 150_000);
+  assert.equal(providerCooldownRemainingMs(bucket, now + 180_000), 0);
+});
+
+test('upstream rate limits stop repeated requests in the same API bucket', async () => {
+  const bucket = 'provider-fetch-cooldown-test';
+  const previousFetch = globalThis.fetch;
+  const previousToken = process.env.UPSTOX_ACCESS_TOKEN;
+  let requests = 0;
+  process.env.UPSTOX_ACCESS_TOKEN = 'test-token';
+  globalThis.fetch = async () => {
+    requests++;
+    return new Response(null, { status: 429, headers: { 'retry-after': '60' } });
+  };
+  try {
+    await assert.rejects(upstoxGet(bucket, '/first'), error => error instanceof UpstoxError && error.retryAfterSeconds === 60);
+    await assert.rejects(upstoxGet(bucket, '/second'), error => error instanceof UpstoxError && error.retryAfterSeconds === 60);
+    assert.equal(requests, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousToken === undefined) delete process.env.UPSTOX_ACCESS_TOKEN;
+    else process.env.UPSTOX_ACCESS_TOKEN = previousToken;
+  }
+});
+
 test('daily quote patches do not create a candle before the session starts', () => {
   const candles = [candle(1, 90, 105, 88, 100)];
   const beforeOpen = Date.parse('2026-11-16T03:44:00.000Z');
@@ -50,9 +91,9 @@ test('intraday quote patches never rewrite an earlier interval or session candle
   const currentBar = [{ t: currentMinute, o: 90, h: 100, l: 89, c: 95, v: 10 }];
   const previousSession = [{ ...oldBar[0], t: lastMinute - 86400000 }];
 
-  assert.deepEqual(patchLast(oldBar, 101, '1m', undefined, now), oldBar);
-  assert.deepEqual(patchLast(previousSession, 101, '1m', undefined, now), previousSession);
-  assert.deepEqual(patchLast(currentBar, 101, '1m', undefined, now), [{ ...currentBar[0], c: 101, h: 101 }]);
+  assert.deepEqual(patchLast(oldBar, 101, '5m', undefined, now), oldBar);
+  assert.deepEqual(patchLast(previousSession, 101, '5m', undefined, now), previousSession);
+  assert.deepEqual(patchLast(currentBar, 101, '5m', undefined, now), [{ ...currentBar[0], c: 101, h: 101 }]);
 });
 
 test('EMA seeds from the first full window and then updates', () => {
@@ -73,13 +114,28 @@ test('resample preserves OHLCV semantics within each bucket', () => {
 });
 
 test('all supported timeframes have intraday/session and backtest coverage', () => {
-  assert.deepEqual(TIMEFRAMES, ['1m', '5m', '15m', '30m', '1h', '4h', '1d']);
+  assert.deepEqual(TIMEFRAMES, ['5m', '15m', '30m', '1h', '4h', '1d']);
+  assert.equal(isTimeframe('1m'), false);
+  assert.equal(isTimeframe('5m'), true);
   for (const tf of TIMEFRAMES) {
     assert.ok(HTF_MAP[tf].length > 0);
     assert.ok(BT_HISTORY[tf].days > 0);
   }
   assert.equal(BT_HISTORY['1d'].days, 3650);
-  assert.equal(BT_HISTORY['1m'].days, 28);
+  assert.equal(BT_HISTORY['5m'].days, 90);
+});
+
+test('all supported timeframes share bounded refresh and cache policies', () => {
+  for (const tf of TIMEFRAMES) {
+    assert.ok(scanRefreshMs(tf) >= 60_000);
+    assert.ok(chartRefreshMs(tf) >= 60_000);
+    assert.equal(scanCacheSeconds(tf, true), scanRefreshMs(tf) / 1000);
+    assert.equal(chartCacheSeconds(tf), chartRefreshMs(tf) / 1000);
+  }
+  assert.equal(scanCacheSeconds('1d', false), 900);
+  assert.equal(today5mCacheMs(true), 240_000);
+  assert.equal(today5mCacheMs(true, 60_000), 60_000);
+  assert.equal(today5mCacheMs(false), 1_800_000);
 });
 
 test('intraday buckets align to the NSE session open for added intervals', () => {
@@ -129,10 +185,10 @@ test('Upstox V3 protobuf LTPC messages decode live prices and timestamps', () =>
   }]);
 });
 
-test('live trades update or add provisional candles in 1m, 30m and 4h buckets', () => {
+test('live trades update or add provisional candles in 5m, 30m and 4h buckets', () => {
   const open = Date.parse('2026-11-18T09:15:00+05:30');
   const first: Candle = { t: open, o: 100, h: 101, l: 99, c: 100, v: 50 };
-  assert.deepEqual(applyLiveCandle([first], '1m', { ltp: 102, at: open + 20_000 }), [
+  assert.deepEqual(applyLiveCandle([first], '5m', { ltp: 102, at: open + 20_000 }), [
     { ...first, c: 102, h: 102 }
   ]);
   const halfHour = applyLiveCandle([first], '30m', { ltp: 103, at: open + 31 * 60_000 });

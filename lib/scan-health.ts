@@ -1,3 +1,20 @@
+export const MINIMUM_SCAN_COVERAGE = 0.8;
+
+export function hasMinimumScanCoverage(scanned: number, total: number): boolean {
+  return Number.isFinite(scanned) && Number.isFinite(total) && total > 0 && scanned / total >= MINIMUM_SCAN_COVERAGE;
+}
+
+export function scanFailureCooldownMs(error: unknown, fallbackMs = 30_000): number {
+  if (!error || typeof error !== 'object') return fallbackMs;
+  if ('retryAfterMs' in error && typeof error.retryAfterMs === 'number' && Number.isFinite(error.retryAfterMs) && error.retryAfterMs > 0) {
+    return error.retryAfterMs;
+  }
+  if ('retryAfterSeconds' in error && typeof error.retryAfterSeconds === 'number' && Number.isFinite(error.retryAfterSeconds) && error.retryAfterSeconds > 0) {
+    return error.retryAfterSeconds * 1000;
+  }
+  return fallbackMs;
+}
+
 export function coverageLabel(ratio: number | undefined): string {
   return typeof ratio === 'number' && Number.isFinite(ratio)
     ? `${(ratio * 100).toFixed(1)}%`

@@ -3,12 +3,13 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ScanResult, Timeframe } from '@/lib/types';
 import { isMarketOpen } from '@/lib/time';
 import { useTimeframe } from './TimeframeProvider';
-import { getLiveQuote, subscribeLiveQuotes, type LiveQuote } from './marketFeedStore';
+import { getLiveQuote, subscribeLiveQuotes, useMarketFeedStatus, type LiveQuote } from './marketFeedStore';
 import { scanErrorMessage } from '@/lib/scan-health';
+import { scanRefreshMs } from '@/lib/refresh-policy';
 
 /**
  * Shared scan store: every component asking for the same timeframe shares ONE request
- * and ONE 5-second refresh timer (homepage hero, leaders, 3D universe, pulse strip…).
+ * and ONE timeframe-aware refresh timer (homepage hero, leaders, 3D universe, pulse strip…).
  */
 type Entry = { data: ScanResult | null; error: string | null; loading: boolean; retryAt: number; inflight: Promise<void> | null; subs: Set<() => void>; timer: ReturnType<typeof setInterval> | null };
 const store = new Map<Timeframe, Entry>();
@@ -63,7 +64,7 @@ export function seedScan(tf: Timeframe, data: ScanResult | null | undefined) {
 }
 
 /** Start loading a timeframe in the background (e.g. on idle) so later pages open instantly. */
-export const prefetchScan = (tf: Timeframe) => { const e = entry(tf); if (!e.data || Date.now() - e.data.at > 5000) load(tf); };
+export const prefetchScan = (tf: Timeframe) => { const e = entry(tf); if (!e.data || Date.now() - e.data.at > scanRefreshMs(tf)) load(tf); };
 
 function restore(tf: Timeframe) {
   const e = entry(tf);
@@ -95,10 +96,10 @@ export function useScan(tf: Timeframe, initial?: ScanResult | null) {
     const sub = () => force(x => x + 1);
     e.subs.add(sub);
     restore(tf); // last-seen data from this browser shows instantly while fresh data loads
-    if (!e.data || Date.now() - e.data.at > 5000) load(tf);
+    if (!e.data || Date.now() - e.data.at > scanRefreshMs(tf)) load(tf);
     if (!e.timer) e.timer = setInterval(() => {
       if (document.visibilityState === 'visible' && (isMarketOpen() || !e.data || !!e.error)) load(tf);
-    }, 5000);
+    }, scanRefreshMs(tf));
     force(x => x + 1);
     return () => { e.subs.delete(sub); if (!e.subs.size && e.timer) { clearInterval(e.timer); e.timer = null; } };
   }, [tf, hydrated]);
@@ -106,9 +107,10 @@ export function useScan(tf: Timeframe, initial?: ScanResult | null) {
   return { data: e.data, error: e.error, loading: e.loading && !e.data, reload: () => load(tf) };
 }
 
-/** Polls LTP for a set of symbols every 5s during market hours */
+/** Uses the live stream when connected and a periodic quote poll as a fallback. */
 export function useLiveQuotes(symbols: string[]) {
   const [q, setQ] = useState<Record<string, LiveQuote>>({});
+  const feedStatus = useMarketFeedStatus();
   const key = Array.from(new Set(symbols)).join(',');
   useEffect(() => {
     if (!key) return;
@@ -153,8 +155,8 @@ export function useLiveQuotes(symbols: string[]) {
       } catch { /* ignore */ }
     };
     tick();
-    const id = setInterval(() => { if (isMarketOpen()) tick(); }, 5000);
+    const id = setInterval(() => { if (isMarketOpen() && feedStatus !== 'connected') tick(); }, 15000);
     return () => { stop = true; clearInterval(id); unsubscribe(); };
-  }, [key]);
+  }, [key, feedStatus]);
   return q;
 }

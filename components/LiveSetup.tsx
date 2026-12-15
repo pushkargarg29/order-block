@@ -9,6 +9,7 @@ import { isMarketOpen } from '@/lib/time';
 import { useTimeframe } from './TimeframeProvider';
 import type { Timeframe } from '@/lib/types';
 import TfSwitch from './TfSwitch';
+import { scanRefreshMs } from '@/lib/refresh-policy';
 
 export type Top = { tf: Timeframe; row: ScanRow | null; candles: Candle[]; analysis: Analysis | null; at: number };
 
@@ -39,8 +40,8 @@ export default function LiveSetup({ initial = null }: { initial?: Top | null }) 
         pending = false;
       }
     };
-    if (!initial || initial.tf !== tf || Date.now() - initial.at > 5000) load();
-    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(); }, 5000);
+    if (!initial || initial.tf !== tf || Date.now() - initial.at > scanRefreshMs(tf)) load();
+    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(); }, scanRefreshMs(tf));
     return () => { stop = true; clearInterval(id); };
   }, [initial, tf, hydrated]);
 

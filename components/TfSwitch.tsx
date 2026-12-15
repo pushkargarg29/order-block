@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { TIMEFRAMES, type Timeframe } from '@/lib/types';
 import { prefetchScan } from './useScan';
-const label: Record<Timeframe, string> = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1d': '1D' };
+const label: Record<Timeframe, string> = { '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1d': '1D' };
 export default function TfSwitch({ value, onChange, onIntent }: { value: Timeframe; onChange: (t: Timeframe) => void; onIntent?: (t: Timeframe) => void }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelWarm = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };

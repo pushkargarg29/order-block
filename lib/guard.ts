@@ -45,7 +45,13 @@ export const SYMBOL_RE = /^[A-Z0-9&\-]{1,20}$/;
 
 /** Map any server error to a safe, brand-neutral message. Internal details are logged, never sent to the browser. */
 export function errorResponse(e: unknown, fallback = 'Live market data is temporarily unavailable. Please retry shortly.') {
-  if (e instanceof UpstoxError) return json({ error: e.message }, e.status);
+  if (e instanceof UpstoxError) {
+    const retryAfter = e.retryAfterSeconds;
+    const error = retryAfter
+      ? `Market data is rate-limited. Retry in about ${retryAfter >= 60 ? `${Math.ceil(retryAfter / 60)} minutes` : `${retryAfter} seconds`}.`
+      : e.message;
+    return json({ error }, e.status, retryAfter ? { 'Retry-After': String(retryAfter) } : {});
+  }
   if (e instanceof BudgetError) return json({ error: e.message }, 503, { 'Retry-After': String(Math.max(1, Math.ceil(e.retryAfterMs / 1000))) });
   console.error('[stoclio]', e);
   return json({ error: fallback }, 502);

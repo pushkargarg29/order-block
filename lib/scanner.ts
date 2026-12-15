@@ -1,7 +1,7 @@
 import 'server-only';
 import { TIMEFRAMES, type ScanResult, type ScanRow, type Timeframe, type OiInfo, type OptionWalls } from './types';
 import { getFnoUniverse } from './instruments';
-import { getOptionWalls, getQuotes, type Quote } from './upstox';
+import { getOptionWalls, getQuotes, type Quote, UpstoxError } from './upstox';
 import { getRegime, publicRegime } from './context';
 import { stage1, stage2, oiFor, type Stage1 } from './pipeline';
 import { modelInfo } from './model';
@@ -9,15 +9,27 @@ import { sweepCache } from './cache';
 import { waitUntil } from '@vercel/functions';
 import { isMarketOpen } from './time';
 import { BudgetError } from './ratelimit';
+import { hasMinimumScanCoverage, scanFailureCooldownMs } from './scan-health';
+import { scanRefreshMs } from './refresh-policy';
 
-async function pool<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R>, onError: (item: T, error: unknown) => void): Promise<(R | null)[]> {
+async function pool<T, R>(
+  items: T[],
+  limit: number,
+  fn: (x: T) => Promise<R>,
+  onError: (item: T, error: unknown) => void,
+  shouldAbort: (error: unknown) => boolean = () => false
+): Promise<(R | null)[]> {
   const out: (R | null)[] = new Array(items.length).fill(null);
-  let idx = 0;
+  let idx = 0, aborted = false;
   await Promise.all(Array.from({ length: limit }, async () => {
-    while (idx < items.length) {
+    while (!aborted && idx < items.length) {
       const i = idx++;
       try { out[i] = await fn(items[i]); }
-      catch (error) { onError(items[i], error); out[i] = null; }
+      catch (error) {
+        onError(items[i], error);
+        out[i] = null;
+        if (shouldAbort(error)) aborted = true;
+      }
     }
   }));
   return out;
@@ -36,18 +48,23 @@ async function run(tf: Timeframe): Promise<ScanResult> {
   const quoteCoverage = uni.length ? quotes.size / uni.length : 0;
   const symbolFailures: string[] = [];
   const sampleErrors: unknown[] = [];
-  const s1 = (await pool(uni, 8, u => stage1(u, tf, quotes.get(u.key)), (u, error) =>
-    {
+  const s1 = (await pool(
+    uni,
+    8,
+    u => stage1(u, tf, quotes.get(u.key)),
+    (u, error) => {
       symbolFailures.push(u.symbol);
       if (sampleErrors.length < 3) sampleErrors.push(error);
-    })).filter((x): x is Stage1 => !!x);
+    },
+    error => error instanceof BudgetError || error instanceof UpstoxError
+  )).filter((x): x is Stage1 => !!x);
   if (symbolFailures.length) {
     console.error('[stoclio] scan symbol failures', { tf, failed: symbolFailures.length, total: uni.length, symbols: symbolFailures.slice(0, 5), sampleErrors });
   }
   if (!s1.length) {
-    const budgetError = sampleErrors.find(error => error instanceof BudgetError);
-    if (budgetError) throw budgetError;
-    throw new Error(`Scan produced no usable symbols for ${tf}`);
+    const providerError = sampleErrors.find(error => error instanceof BudgetError || error instanceof UpstoxError);
+    if (providerError) throw providerError;
+    throw new UpstoxError(`Market data did not provide usable candles for the ${tf} scan. Please retry shortly.`, 503);
   }
 
   // OI + option walls only for the strongest candidates (keeps within Upstox rate limits)
@@ -82,6 +99,11 @@ async function run(tf: Timeframe): Promise<ScanResult> {
       lastEvent: a.events[a.events.length - 1] ?? null, sweep: a.sweeps[a.sweeps.length - 1] ?? null, ctx
     });
   }
+  if (!hasMinimumScanCoverage(rows.length, uni.length)) {
+    const providerError = sampleErrors.find(error => error instanceof BudgetError || error instanceof UpstoxError);
+    if (providerError) throw providerError;
+    throw new UpstoxError('Market scan is incomplete because market-data coverage is too low. Please retry shortly.', 503);
+  }
   rows.sort((x, y) => y.rank - x.rank);
   sweepCache();
   const mi = modelInfo(tf);
@@ -107,7 +129,7 @@ function refresh(tf: Timeframe): Promise<ScanResult> {
       failedUntil.delete(tf);
       return r;
     }).catch(error => {
-      const retryAfter = error instanceof BudgetError ? error.retryAfterMs : 30000;
+      const retryAfter = scanFailureCooldownMs(error);
       failedUntil.set(tf, { at: Date.now() + Math.max(5000, retryAfter), error });
       throw error;
     }).finally(() => running.delete(tf));
@@ -118,7 +140,7 @@ function refresh(tf: Timeframe): Promise<ScanResult> {
 
 /** Returns the latest scan instantly; if it is older than the TTL, a refresh runs in the background. */
 export async function scan(tf: Timeframe): Promise<ScanResult> {
-  const ttl = isMarketOpen() ? (tf === '1d' ? 180000 : 45000) : 900000;
+  const ttl = isMarketOpen() ? scanRefreshMs(tf) : 900000;
   const last = lastScan.get(tf);
   if (last) {
     if (Date.now() - last.at > ttl) { const p = refresh(tf).catch(() => last); waitUntil(p); }

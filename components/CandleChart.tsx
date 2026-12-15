@@ -4,20 +4,23 @@ import {
   CandlestickSeries,
   ColorType,
   CrosshairMode,
+  HistogramSeries,
   LineSeries,
   LineStyle,
   createChart,
   type IChartApi,
   type MouseEventParams,
   type ISeriesApi,
+  type LogicalRange,
   type Time,
   type UTCTimestamp
 } from 'lightweight-charts';
 import type { Analysis, Candle, OptionWalls } from '@/lib/types';
+import { calculateTechnicalIndicators, type QuantSignal } from '@/lib/technical';
 import { fmtIST } from '@/lib/time';
 
-type Props = { candles: Candle[]; a: Analysis | null; showFvg: boolean; showEma: boolean; showPlan: boolean; daily: boolean; walls?: OptionWalls | null; showWalls?: boolean; initialCount?: number; interactive?: boolean; height?: number; compact?: boolean };
-type ChartData = Pick<Props, 'candles' | 'a' | 'showFvg' | 'showEma' | 'showPlan' | 'daily' | 'walls' | 'showWalls' | 'compact'>;
+type Props = { candles: Candle[]; a: Analysis | null; showFvg: boolean; showEma: boolean; showPlan: boolean; daily: boolean; walls?: OptionWalls | null; showWalls?: boolean; showVwap?: boolean; showBollinger?: boolean; showSupertrend?: boolean; showRsi?: boolean; showMacd?: boolean; signal?: QuantSignal | null; rangeKey?: string; initialCount?: number; interactive?: boolean; height?: number; compact?: boolean };
+type ChartData = Pick<Props, 'candles' | 'a' | 'showFvg' | 'showEma' | 'showPlan' | 'daily' | 'walls' | 'showWalls' | 'showVwap' | 'showBollinger' | 'showSupertrend' | 'signal' | 'compact'>;
 
 const utcTime = (timestamp: number): UTCTimestamp => Math.floor(timestamp / 1000) as UTCTimestamp;
 
@@ -38,7 +41,7 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, pane.width, pane.height);
-  if (!data.a || !data.candles.length) return;
+  if (!data.candles.length) return;
 
   ctx.save();
   ctx.beginPath();
@@ -50,6 +53,7 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
   const yAt = (price: number) => series.priceToCoordinate(price);
   const index = new Map(data.candles.map((candle, i) => [candle.t, i]));
 
+  if (data.a) {
   for (const zone of (data.compact ? (data.a.activeZone ? [data.a.activeZone] : []) : data.a.zones)) {
     const start = index.get(zone.startT);
     if (start == null) continue;
@@ -149,10 +153,23 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
       ctx.fill();
     }
   }
+  }
+  if (data.signal) {
+    const x = xAt(data.signal.time), y = yAt(data.signal.entry);
+    if (x != null && y != null && x >= 0 && x <= pane.width && y >= 0 && y <= pane.height) {
+      ctx.fillStyle = data.signal.direction === 'long' ? '#34d399' : '#f87171';
+      ctx.beginPath();
+      ctx.moveTo(x, y + (data.signal.direction === 'long' ? 8 : -8));
+      ctx.lineTo(x - 6, y + (data.signal.direction === 'long' ? 18 : -18));
+      ctx.lineTo(x + 6, y + (data.signal.direction === 'long' ? 18 : -18));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
   ctx.restore();
 }
 
-export default function CandleChart({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls = true, initialCount = 120, interactive = true, height, compact = false }: Props) {
+export default function CandleChart({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls = true, showVwap = false, showBollinger = false, showSupertrend = false, showRsi = false, showMacd = false, signal = null, rangeKey = daily ? 'daily' : 'intraday', initialCount = 120, interactive = true, height, compact = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const chartElement = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -160,10 +177,21 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const ema20Ref = useRef<ISeriesApi<'Line'> | null>(null);
   const ema50Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const vwapRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const bollingerUpperRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const bollingerMiddleRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const bollingerLowerRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const supertrendRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const rsiRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdSignalRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdHistogramRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const candlesByTime = useRef(new Map<number, Candle>());
-  const overlayData = useRef<ChartData>({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls, compact });
+  const overlayData = useRef<ChartData>({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls, showVwap, showBollinger, showSupertrend, signal, compact });
   const drawRef = useRef<() => void>(() => {});
   const candleCount = useRef(0);
+  const savedRange = useRef<LogicalRange | null>(null);
+  const savedRangeKey = useRef<string | null>(null);
   const [hover, setHover] = useState<Candle | null>(null);
 
   useEffect(() => {
@@ -238,10 +266,54 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       lastValueVisible: false,
       crosshairMarkerVisible: false
     });
+    const addIndicatorLine = (color: string, lineWidth: 1 | 2 = 1) => chart.addSeries(LineSeries, {
+      color, lineWidth, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+    });
+    const vwap = addIndicatorLine('#fbbf24', 2);
+    const bollingerUpper = addIndicatorLine('rgba(96,165,250,.8)');
+    const bollingerMiddle = addIndicatorLine('rgba(96,165,250,.5)');
+    const bollingerLower = addIndicatorLine('rgba(96,165,250,.8)');
+    const supertrend = addIndicatorLine('#fb923c', 2);
+    const rsiPane = showRsi ? chart.addPane() : null;
+    const rsi = rsiPane?.addSeries(LineSeries, {
+      title: 'RSI 14', color: '#38bdf8', lineWidth: 2, priceLineVisible: false,
+      lastValueVisible: true, crosshairMarkerVisible: false
+    }) ?? null;
+    if (rsiPane && rsi) {
+      rsiPane.setHeight(70);
+      rsi.createPriceLine({ price: 70, color: 'rgba(248,113,113,.65)', lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '70' });
+      rsi.createPriceLine({ price: 30, color: 'rgba(52,211,153,.65)', lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '30' });
+    }
+    const macdPane = showMacd ? chart.addPane() : null;
+    const macdHistogram = macdPane?.addSeries(HistogramSeries, {
+      title: 'Histogram', base: 0, priceLineVisible: false, lastValueVisible: false,
+      priceFormat: { type: 'price', precision: 2, minMove: 0.01 }
+    }) ?? null;
+    const macd = macdPane?.addSeries(LineSeries, {
+      title: 'MACD', color: '#a78bfa', lineWidth: 2, priceLineVisible: false,
+      lastValueVisible: true, crosshairMarkerVisible: false
+    }) ?? null;
+    const macdSignal = macdPane?.addSeries(LineSeries, {
+      title: 'Signal', color: '#fbbf24', lineWidth: 1, priceLineVisible: false,
+      lastValueVisible: true, crosshairMarkerVisible: false
+    }) ?? null;
+    if (macdPane) {
+      macdPane.setHeight(78);
+      macdHistogram?.createPriceLine({ price: 0, color: 'rgba(161,161,170,.45)', lineStyle: LineStyle.Dashed, axisLabelVisible: false });
+    }
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
     ema20Ref.current = ema20;
     ema50Ref.current = ema50;
+    vwapRef.current = vwap;
+    bollingerUpperRef.current = bollingerUpper;
+    bollingerMiddleRef.current = bollingerMiddle;
+    bollingerLowerRef.current = bollingerLower;
+    supertrendRef.current = supertrend;
+    rsiRef.current = rsi;
+    macdRef.current = macd;
+    macdSignalRef.current = macdSignal;
+    macdHistogramRef.current = macdHistogram;
 
     let frame = 0;
     const draw = () => {
@@ -272,24 +344,41 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       chart.unsubscribeDblClick(onDoubleClick);
       chart.unsubscribeCrosshairMove(onCrosshair);
       cancelAnimationFrame(frame);
+      savedRange.current = chart.timeScale().getVisibleLogicalRange();
+      savedRangeKey.current = rangeKey;
       chart.remove();
       chartRef.current = null;
       candleSeriesRef.current = null;
       ema20Ref.current = null;
       ema50Ref.current = null;
+      vwapRef.current = null;
+      bollingerUpperRef.current = null;
+      bollingerMiddleRef.current = null;
+      bollingerLowerRef.current = null;
+      supertrendRef.current = null;
+      rsiRef.current = null;
+      macdRef.current = null;
+      macdSignalRef.current = null;
+      macdHistogramRef.current = null;
       drawRef.current = () => {};
       candleCount.current = 0;
     };
-  }, [daily, initialCount, interactive]);
+  }, [daily, initialCount, interactive, rangeKey, showMacd, showRsi]);
 
   useEffect(() => {
     const chart = chartRef.current;
     const candleSeries = candleSeriesRef.current;
     const ema20 = ema20Ref.current;
     const ema50 = ema50Ref.current;
-    if (!chart || !candleSeries || !ema20 || !ema50) return;
-    overlayData.current = { candles, a, showFvg, showEma, showPlan, daily, walls, showWalls, compact };
+    const vwap = vwapRef.current;
+    const bollingerUpper = bollingerUpperRef.current;
+    const bollingerMiddle = bollingerMiddleRef.current;
+    const bollingerLower = bollingerLowerRef.current;
+    const supertrend = supertrendRef.current;
+    if (!chart || !candleSeries || !ema20 || !ema50 || !vwap || !bollingerUpper || !bollingerMiddle || !bollingerLower || !supertrend) return;
+    overlayData.current = { candles, a, showFvg, showEma, showPlan, daily, walls, showWalls, showVwap, showBollinger, showSupertrend, signal, compact };
     candlesByTime.current = new Map(candles.map(candle => [utcTime(candle.t), candle]));
+    const indicators = calculateTechnicalIndicators(candles);
 
     const previousRange = chart.timeScale().getVisibleLogicalRange();
     const wasAtLatest = !previousRange || previousRange.to >= candleCount.current - 1.5;
@@ -300,27 +389,52 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       low: candle.l,
       close: candle.c
     })));
-    const ema20Offset = Math.max(0, (a?.ema20Series.length ?? 0) - candles.length);
     ema20.setData(candles.flatMap((candle, i) => {
-      const value = a?.ema20Series[ema20Offset + i];
+      const value = indicators.ema20[i];
       return value == null ? [] : [{ time: utcTime(candle.t), value }];
     }));
-    const ema50Offset = Math.max(0, (a?.ema50Series.length ?? 0) - candles.length);
     ema50.setData(candles.flatMap((candle, i) => {
-      const value = a?.ema50Series[ema50Offset + i];
+      const value = indicators.ema50[i];
       return value == null ? [] : [{ time: utcTime(candle.t), value }];
     }));
     ema20.applyOptions({ visible: !compact && showEma });
     ema50.applyOptions({ visible: !compact && showEma });
+    const setLine = (series: ISeriesApi<'Line'>, values: (number | null)[]) => series.setData(candles.flatMap((candle, i) => {
+      const value = values[i];
+      return value != null && Number.isFinite(value) ? [{ time: utcTime(candle.t), value }] : [];
+    }));
+    setLine(vwap, indicators.vwap);
+    setLine(bollingerUpper, indicators.bollinger.upper);
+    setLine(bollingerMiddle, indicators.bollinger.middle);
+    setLine(bollingerLower, indicators.bollinger.lower);
+    setLine(supertrend, indicators.supertrend.value);
+    vwap.applyOptions({ visible: !compact && showVwap });
+    bollingerUpper.applyOptions({ visible: !compact && showBollinger });
+    bollingerMiddle.applyOptions({ visible: !compact && showBollinger });
+    bollingerLower.applyOptions({ visible: !compact && showBollinger });
+    supertrend.applyOptions({ visible: !compact && showSupertrend });
+    if (rsiRef.current) setLine(rsiRef.current, indicators.rsi);
+    if (macdRef.current) setLine(macdRef.current, indicators.macd.value);
+    if (macdSignalRef.current) setLine(macdSignalRef.current, indicators.macd.signal);
+    if (macdHistogramRef.current) macdHistogramRef.current.setData(candles.flatMap((candle, i) => {
+      const value = indicators.macd.histogram[i];
+      return value == null || !Number.isFinite(value) ? [] : [{
+        time: utcTime(candle.t), value,
+        color: value >= 0 ? 'rgba(52,211,153,.6)' : 'rgba(248,113,113,.6)'
+      }];
+    }));
 
     if (!candles.length) {
       candleCount.current = 0;
       setHover(null);
     } else if (candleCount.current === 0) {
-      chart.timeScale().setVisibleLogicalRange({
-        from: Math.max(0, candles.length - initialCount),
-        to: candles.length + 3
-      });
+      if (savedRange.current && savedRangeKey.current === rangeKey) chart.timeScale().setVisibleLogicalRange(savedRange.current);
+      else chart.timeScale().setVisibleLogicalRange({
+          from: Math.max(0, candles.length - initialCount),
+          to: candles.length + 3
+        });
+      savedRange.current = null;
+      savedRangeKey.current = null;
     } else if (wasAtLatest) {
       chart.timeScale().scrollToRealTime();
     } else if (previousRange) {
@@ -328,7 +442,7 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
     }
     candleCount.current = candles.length;
     drawRef.current();
-  }, [a, candles, compact, daily, initialCount, showEma, showFvg, showPlan, showWalls, walls]);
+  }, [a, candles, compact, daily, initialCount, rangeKey, showBollinger, showEma, showFvg, showMacd, showPlan, showRsi, showSupertrend, showVwap, showWalls, signal, walls]);
 
   return (
     <div ref={wrap} className={`chart-wrap${compact ? ' compact-chart' : ''}`} style={height ? { height } : undefined} role="img" aria-label="Order block candlestick chart">

@@ -1,9 +1,9 @@
 export type Candle = { t: number; o: number; h: number; l: number; c: number; v: number; oi?: number };
-export type Timeframe = '1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
-export const TIMEFRAMES: Timeframe[] = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
-export const INTRADAY_MINUTES: Record<Exclude<Timeframe, '1d'>, number> = { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240 };
+export type Timeframe = '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
+export const TIMEFRAMES: Timeframe[] = ['5m', '15m', '30m', '1h', '4h', '1d'];
+export const INTRADAY_MINUTES: Record<Exclude<Timeframe, '1d'>, number> = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240 };
 export const TIMEFRAME_DURATION_MS: Record<Timeframe, number> = {
-  '1m': 60_000, '5m': 300_000, '15m': 900_000, '30m': 1_800_000,
+  '5m': 300_000, '15m': 900_000, '30m': 1_800_000,
   '1h': 3_600_000, '4h': 14_400_000, '1d': 86_400_000
 };
 export const isTimeframe = (x: unknown): x is Timeframe => typeof x === 'string' && (TIMEFRAMES as string[]).includes(x);

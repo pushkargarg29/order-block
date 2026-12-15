@@ -10,6 +10,7 @@ const links = [
   { href: '/board', label: 'Liquidity Board' },
   { href: '/watchlist', label: 'Watchlist' },
   { href: '/plans', label: 'Trade Plans' },
+  { href: '/options', label: 'Option Chain' },
   { href: '/chart', label: 'Order Block Charts' },
   { href: '/xray', label: 'Market X-Ray' },
   { href: '/methodology', label: 'Methodology' }

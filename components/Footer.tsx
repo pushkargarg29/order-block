@@ -17,6 +17,7 @@ export default function Footer() {
             <Link href="/board">Liquidity Board</Link>
             <Link href="/watchlist">Watchlist</Link>
             <Link href="/plans">Trade Plans</Link>
+            <Link href="/options">Option Chain</Link>
             <Link href="/chart">Order Block Charts</Link>
             <Link href="/xray">Market X-Ray</Link>
           </div>

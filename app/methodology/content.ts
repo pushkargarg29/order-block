@@ -56,6 +56,16 @@ export const methodologyHtml = String.raw`<div class="container" style="padding:
 <li>The backtester mirrors plan validity, close-based invalidation and exit sizing, but target prices are exact R multiples rather than levels snapped to live structure or options data. Historical rates are therefore not an exact replay of displayed plans; historical OI, options-chain and context adjustments are also unavailable for a fair point-in-time test.</li>
 </ul>
 
+<h2>10. Technical indicators and alternative strategies</h2>
+<p>Chart overlays are calculated from the selected candle history: EMA 20/50; Bollinger Bands (20-period mean ± 2 population standard deviations); Supertrend (10-period ATR, multiplier 3); and session VWAP using each bar&apos;s typical price weighted by volume. RSI uses Wilder&apos;s 14-period calculation. MACD uses EMA 12 minus EMA 26 with a 9-period EMA signal line. Session VWAP is shown and used for pullback signals only on 5m, 15m and 30m bars; higher-timeframe bars are too coarse for this approximation.</p>
+<ul>
+<li><b>EMA crossover</b> — long when EMA 20 crosses above EMA 50; short on the reverse cross.</li>
+<li><b>VWAP pullback</b> — requires EMA 20/50 trend alignment and a candle close reclaiming or losing session VWAP after the prior candle closed on the other side.</li>
+<li><b>RSI mean reversion</b> — long when RSI 14 crosses back above 30; short when it crosses back below 70.</li>
+<li><b>Opening-range breakout</b> — long/short on a candle close crossing the first 15 minutes&apos; high/low. Uses three 5m candles or one 15m candle; unavailable on other timeframes because their bars cannot accurately define this range.</li>
+</ul>
+<p>Backtests enter at the next candle&apos;s open, use a 1.5 ATR stop and 2R target, and time-exit after 30 bars. Intraday trades do not carry into the next session. Costs are estimated at 0.06% per side, and a stop is assumed first if stop and target occur in the same bar. Live signals on an unfinished candle are marked <b>forming</b> and can disappear before close. These transparent rule-based strategies are not calibrated forecasts, proprietary institutional systems, or investment recommendations.</p>
+
 <h2>Data &amp; refresh</h2>
-<p>Stoclio supports 1-minute, 5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily analysis. During NSE market hours, a live data feed streams prices for the active F&amp;O stock universe, with periodic quote requests as a fallback. The selected chart refreshes candle history periodically, and live ticks update the forming intraday candle provisionally until verified candle data replaces it. The 1-minute series uses native 1-minute candles; 30-minute and 4-hour bars are aggregated from 5-minute candles, with extended history for 4-hour analysis. Open-interest data is retrieved for the top 60 candidates and options-chain data for the top 25.</p>
+<p>Stoclio supports 5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily analysis. During NSE market hours, a live data feed streams prices for the active F&amp;O stock universe, with periodic quote requests as a fallback. The selected chart refreshes candle history periodically, and live ticks update the forming intraday candle provisionally until verified candle data replaces it. Five-minute candles feed all intraday timeframes; 15-minute, 30-minute, 1-hour and 4-hour bars are resampled from them. Four-hour analysis uses extended history. Open-interest data is retrieved for the top 60 candidates and options-chain data for the top 25.</p>
 </div></div>`;

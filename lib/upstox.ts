@@ -6,9 +6,27 @@ import { acquire } from './ratelimit';
 import { memo } from './cache';
 import { unstable_cache } from 'next/cache';
 import { intradayBucket, resample } from './indicators';
+import { markProviderCooldown, providerCooldownRemainingMs } from './provider-cooldown';
+import { TODAY_5M_CACHE_MS, today5mCacheMs } from './refresh-policy';
+import type { OptionContract, OptionRight } from './options';
 
 const BASE = 'https://api.upstox.com';
-export class UpstoxError extends Error { constructor(message: string, public status = 502) { super(message); } }
+const MAX_RETRY_AFTER_MS = 5000;
+export class UpstoxError extends Error {
+  constructor(message: string, public status = 502, public retryAfterSeconds?: number) { super(message); }
+}
+
+export function retryAfterMs(header: string | null, now = Date.now()): number {
+  const seconds = header ? Number(header) : NaN;
+  const date = header && !Number.isFinite(seconds) ? Date.parse(header) : NaN;
+  return Number.isFinite(seconds) ? Math.max(0, seconds * 1000) : Number.isFinite(date) ? Math.max(0, date - now) : 0;
+}
+
+export function retryDelay(header: string | null, attempt: number, now = Date.now()): number | null {
+  const retryAfter = retryAfterMs(header, now);
+  if (retryAfter > MAX_RETRY_AFTER_MS) return null;
+  return Math.max(retryAfter, Math.min(1000 * (2 ** attempt), MAX_RETRY_AFTER_MS));
+}
 
 function sharedData<T>(key: string, revalidate: number, load: () => Promise<T>): Promise<T> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return load();
@@ -22,21 +40,41 @@ function token(): string {
 }
 
 export async function get(bucket: string, path: string, attempt = 0): Promise<any> {
+  let cooldownMs = providerCooldownRemainingMs(bucket);
+  if (cooldownMs > 0) throw rateLimitedError(cooldownMs);
   await acquire(bucket);
+  cooldownMs = providerCooldownRemainingMs(bucket);
+  if (cooldownMs > 0) throw rateLimitedError(cooldownMs);
   const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${token()}`, Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
-  if (res.status === 429 && attempt < 3) {
-    const header = res.headers.get('retry-after');
-    const seconds = header ? Number(header) : NaN;
-    const date = header && !Number.isFinite(seconds) ? Date.parse(header) : NaN;
-    const retryAfter = Number.isFinite(seconds) ? seconds * 1000 : Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
-    const backoff = Math.max(retryAfter, 1000 * (2 ** attempt)) + Math.random() * 250;
-    await new Promise(r => setTimeout(r, backoff));
-    return get(bucket, path, attempt + 1);
+  if (res.status === 429) {
+    const retryHeader = res.headers.get('retry-after');
+    const providerDelayMs = retryAfterMs(retryHeader);
+    if (providerDelayMs > 0) markProviderCooldown(bucket, providerDelayMs);
+    const backoff = attempt < 3 ? retryDelay(retryHeader, attempt) : null;
+    if (backoff != null) {
+      await new Promise(r => setTimeout(r, backoff + Math.random() * 250));
+      return get(bucket, path, attempt + 1);
+    }
+    console.error(`[stoclio] provider rate limit requires a longer cooldown for ${path.split('?')[0]}`);
+    cooldownMs = providerCooldownRemainingMs(bucket) || providerDelayMs;
+    throw new UpstoxError(
+      'Market data is rate-limited right now. Please retry shortly.',
+      503,
+      Math.ceil(cooldownMs / 1000) || undefined
+    );
   }
   if (!res.ok) {
     if (res.status === 401) { console.error('[stoclio] data provider rejected the access token (401)'); throw new UpstoxError('Live market data connection needs to be renewed.', 503); }
     console.error(`[stoclio] data provider HTTP ${res.status} for ${path.split('?')[0]}`);
     throw new UpstoxError('Live market data is temporarily unavailable. Please retry shortly.', 502);
+  }
+
+  function rateLimitedError(retryMs: number): UpstoxError {
+    return new UpstoxError(
+      'Market data is rate-limited right now. Please retry shortly.',
+      503,
+      Math.ceil(retryMs / 1000) || undefined
+    );
   }
   return res.json();
 }
@@ -50,7 +88,7 @@ function parse(raw: any): Candle[] {
 
 const enc = encodeURIComponent;
 /** Raw range fetch from the historical API, windowed to Upstox's per-request limits. */
-export async function getHistory(key: string, unit: 'minutes' | 'hours' | 'days', interval: number, days: number): Promise<Candle[]> {
+async function fetchHistory(key: string, unit: 'minutes' | 'hours' | 'days', interval: number, days: number): Promise<Candle[]> {
   const win = unit === 'days' ? 3600 : unit === 'hours' ? 85 : interval <= 15 ? 28 : 85;
   const out = new Map<number, Candle>();
   let end = Date.now();
@@ -64,6 +102,12 @@ export async function getHistory(key: string, unit: 'minutes' | 'hours' | 'days'
   return Array.from(out.values()).sort((a, b) => a.t - b.t);
 }
 
+/** Share expensive historical ranges across requests and server instances for the current trading day. */
+export function getHistory(key: string, unit: 'minutes' | 'hours' | 'days', interval: number, days: number): Promise<Candle[]> {
+  const id = `history:${key}:${unit}:${interval}:${days}:${istDate()}`;
+  return memo(id, 20 * 3600000, () => sharedData(id, 72000, () => fetchHistory(key, unit, interval, days)));
+}
+
 /** History up to yesterday: cached for the whole IST day (1 request per stock per day). */
 function dayHistory(key: string, unit: 'minutes' | 'days', interval: number, days: number) {
   const id = `hist:${key}:${unit}:${interval}:${days}:${istDate()}`;
@@ -74,20 +118,11 @@ function dayHistory(key: string, unit: 'minutes' | 'days', interval: number, day
   return memo(id, 20 * 3600000, () => sharedData(id, 72000, load));
 }
 
-/** Today's 1-minute candles, shared by 1m scans and charts. */
-export function getToday1m(key: string): Promise<Candle[]> {
-  if (!hasMarketSessionStartedToday()) return Promise.resolve([]);
-  const id = `intra1:${key}:${istDate()}`;
-  const cacheTtl = isMarketOpen() ? 15000 : 1800000;
-  return memo(id, cacheTtl, () => sharedData(id, Math.ceil(cacheTtl / 1000), async () =>
-    parse(await get('intraday', `/v3/historical-candle/intraday/${enc(key)}/minutes/1`))));
-}
-
 /** Today's 5-minute candles: one shared request per stock serves 5m and larger resampled frames. */
-export function getToday5m(key: string, ttl = 240000): Promise<Candle[]> {
+export function getToday5m(key: string, ttl = TODAY_5M_CACHE_MS): Promise<Candle[]> {
   if (!hasMarketSessionStartedToday()) return Promise.resolve([]);
   const id = `intra5:${key}:${istDate()}`;
-  const cacheTtl = isMarketOpen() ? Math.min(ttl, 60000) : 1800000;
+  const cacheTtl = today5mCacheMs(isMarketOpen(), ttl);
   return memo(id, cacheTtl, () => sharedData(id, Math.ceil(cacheTtl / 1000), async () =>
     parse(await get('intraday', `/v3/historical-candle/intraday/${enc(key)}/minutes/5`))));
 }
@@ -98,20 +133,9 @@ export const getDaily = (key: string) => dayHistory(key, 'days', 1, 420);
 /** Deep daily history for single-symbol charts; keep universe scans on the shorter getDaily window. */
 export const getDailyHistory = (key: string) => dayHistory(key, 'days', 1, 3650);
 
-/** Intraday series: 1m uses native candles; larger frames resample cached 5m candles. */
+/** Intraday series: 5-minute candles are resampled into larger frames. */
 export async function getCandles(key: string, tf: Timeframe, todayTtl?: number): Promise<Candle[]> {
   if (tf === '1d') return getDaily(key);
-  if (tf === '1m') {
-    const [hist, today] = await Promise.all([
-      dayHistory(key, 'minutes', 1, 28),
-      getToday1m(key).catch(error => {
-        console.error('[stoclio] 1-minute intraday candles unavailable', { key, error });
-        return [] as Candle[];
-      })
-    ]);
-    const m = new Map<number, Candle>(); for (const c of hist) m.set(c.t, c); for (const c of today) m.set(c.t, c);
-    return Array.from(m.values()).sort((a, b) => a.t - b.t).slice(-6000);
-  }
   const historyDays = tf === '4h' ? 56 : 28;
   const [hist, today] = await Promise.all([
     dayHistory(key, 'minutes', 5, historyDays),
@@ -222,6 +246,43 @@ export function getOptionWalls(underlyingKey: string): Promise<OptionWalls | nul
       topPuts: [...strikes].sort((a, b) => b.pOi - a.pOi).slice(0, 3).map(s => ({ strike: s.k, oi: s.pOi, chgOi: s.pOi - s.pPrev }))
     };
   }));
+}
+
+/** Active stock-option contracts across all available expiries. */
+export function getOptionContracts(underlyingKey: string): Promise<OptionContract[]> {
+  const id = `option-contracts:${underlyingKey}`;
+  return memo(id, 6 * 3600000, () => sharedData(id, 21600, async () => {
+    const raw = await get('optionchain', `/v2/option/contract?instrument_key=${enc(underlyingKey)}`);
+    const rows: unknown[] = Array.isArray(raw?.data) ? raw.data : [];
+    const contracts: OptionContract[] = [];
+    for (const value of rows) {
+      if (!value || typeof value !== 'object') continue;
+      const row = value as Record<string, unknown>;
+      const expiry = typeof row.expiry === 'string' ? row.expiry : '';
+      const strike = Number(row.strike_price);
+      const key = typeof row.instrument_key === 'string' ? row.instrument_key : '';
+      const right = row.instrument_type;
+      const lotSize = Number(row.lot_size);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || !Number.isFinite(strike) || strike <= 0 ||
+        !key.startsWith('NSE_FO|') || (right !== 'CE' && right !== 'PE')) continue;
+      contracts.push({
+        expiry, strike, key, right: right as OptionRight,
+        symbol: typeof row.trading_symbol === 'string' ? row.trading_symbol : key,
+        lotSize: Number.isFinite(lotSize) ? lotSize : 0
+      });
+    }
+    return contracts.sort((a, b) => a.expiry.localeCompare(b.expiry) || a.strike - b.strike || a.right.localeCompare(b.right));
+  }));
+}
+
+/** Expiry-specific option chain; refresh quickly during market hours and retain closed-session data briefly. */
+export function getOptionChain(underlyingKey: string, expiry: string): Promise<{ raw: unknown; at: number }> {
+  const ttl = isMarketOpen() ? 5000 : 60000;
+  const id = `option-chain:${underlyingKey}:${expiry}`;
+  return memo(id, ttl, () => sharedData(id, Math.ceil(ttl / 1000), async () => ({
+    raw: await get('optionchain', `/v2/option/chain?instrument_key=${enc(underlyingKey)}&expiry_date=${enc(expiry)}`),
+    at: Date.now()
+  })));
 }
 
 /** Previous-session futures OI (from futures daily candles). Cached for the IST day. */

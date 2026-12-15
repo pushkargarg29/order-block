@@ -6,8 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/fit.test.ts tests/core.test.ts tests/cron-auth.test.ts tests/ratelimit.test.ts tests/scan-health.test.ts",
-    "backtest": "tsx scripts/backtest.ts"
+    "test": "tsx --test tests/fit.test.ts tests/core.test.ts tests/technical.test.ts tests/options.test.ts tests/cron-auth.test.ts tests/ratelimit.test.ts tests/scan-health.test.ts",
+    "backtest": "tsx scripts/backtest.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@vercel/functions": "^1.5.2",
@@ -18,6 +19,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^20.14.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

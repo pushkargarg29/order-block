@@ -17,6 +17,8 @@ import { planReadiness, planStatusMessage } from '@/lib/plan-status';
 import { applyLiveCandle } from '@/lib/upstox-feed';
 import { useLiveQuotes } from '@/components/useScan';
 import { useMarketFeedStatus } from '@/components/marketFeedStore';
+import { chartRefreshMs } from '@/lib/refresh-policy';
+import { calculateTechnicalIndicators, isStrategyId, latestStrategySignal, STRATEGIES, STRATEGY_LABELS, strategyAvailable, type StrategyId } from '@/lib/technical';
 
 type Resp = { symbol: string; name: string; lot: number; tf: Timeframe; candles: Candle[]; analysis: Analysis | null; ctx: Context | null; regime: RegimeInfo | null;
   model: { fitted: boolean; trainedAt: string | null }; quote: { ltp: number; changePct: number; receivedAt: number } | null; at: number };
@@ -26,7 +28,8 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
   const tf = hydrated ? selectedTf : initialTf;
   const [d, setD] = useState<Resp | null>(initial);
   const [err, setErr] = useState<string | null>(null);
-  const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true });
+  const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true, vwap: false, bollinger: false, supertrend: false, rsi: false, macd: false });
+  const [selectedStrategy, setSelectedStrategy] = useState<StrategyId>('order-block');
   const [view3d, setView3d] = useState(false);
   const router = useRouter();
   const liveQuotes = useLiveQuotes([symbol]);
@@ -38,6 +41,17 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
     return applyLiveCandle(d.candles, d.tf, { ltp: live.ltp, at: live.tradeAt ?? live.receivedAt });
   }, [d, live, liveIsFresh]);
   const currentQuote = liveIsFresh ? live : d?.quote;
+  const strategy = strategyAvailable(selectedStrategy, tf) ? selectedStrategy : 'order-block';
+  const technical = useMemo(() => calculateTechnicalIndicators(chartCandles), [chartCandles]);
+  const latestIndex = chartCandles.length - 1;
+  const strategySignal = useMemo(
+    () => strategy === 'order-block' ? null : latestStrategySignal(chartCandles, tf, strategy),
+    [chartCandles, strategy, tf]
+  );
+  const valueAt = (values: (number | null)[]) => {
+    const value = values[latestIndex];
+    return value == null || !Number.isFinite(value) ? '—' : f2(value);
+  };
 
   useEffect(() => { if (syncTimeframe) setTf(initialTf); }, [initialTf, syncTimeframe, setTf]);
 
@@ -60,8 +74,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
       if (!hit) setD(prev => (prev && prev.symbol === symbol ? prev : null)); // keep the old chart visible while switching timeframe
       load(true);
     }
-    const refreshMs = tf === '1m' ? 5000 : tf === '1d' ? 60000 : 15000;
-    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, refreshMs);
+    const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, chartRefreshMs(tf));
     return () => { stop = true; clearInterval(id); };
   }, [symbol, tf, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,24 +115,65 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
             <button type="button" className={view3d ? 'on' : ''} onClick={() => setView3d(true)} aria-selected={view3d} role="tab">3D</button>
           </div>
           <span style={{ flex: 1 }} />
-          {(['fvg', 'ema', 'plan', 'walls'] as const).map(k => (
-            <label key={k} className="muted" style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
-              <input type="checkbox" checked={opt[k]} onChange={e => setOpt(o => ({ ...o, [k]: e.target.checked }))} />
-              {k === 'fvg' ? 'Fair value gaps' : k === 'ema' ? 'EMA 20/50' : k === 'plan' ? 'Trade plan' : 'Option OI walls'}
-            </label>
-          ))}
+          {!view3d && <>
+            {(['fvg', 'ema', 'plan', 'walls', 'vwap', 'bollinger', 'supertrend', 'rsi', 'macd'] as const).map(k => (
+              <label key={k} className="muted" style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                <input type="checkbox" checked={k === 'vwap' ? opt.vwap && strategyAvailable('vwap-pullback', tf) : opt[k]} disabled={k === 'vwap' && !strategyAvailable('vwap-pullback', tf)} onChange={e => setOpt(o => ({ ...o, [k]: e.target.checked }))} />
+                {k === 'fvg' ? 'Fair value gaps' : k === 'ema' ? 'EMA 20/50' : k === 'plan' ? 'Trade plan' : k === 'walls' ? 'Option OI walls' : k === 'vwap' ? 'Session VWAP (5m–30m)' : k === 'bollinger' ? 'Bollinger Bands' : k === 'supertrend' ? 'Supertrend' : k === 'rsi' ? 'RSI 14 pane' : 'MACD pane'}
+              </label>
+            ))}
+          </>}
         </div>
-        {d && view3d ? <Chart3D candles={chartCandles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={chartCandles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
+        {d && view3d ? <Chart3D candles={chartCandles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={chartCandles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} showVwap={opt.vwap && strategyAvailable('vwap-pullback', d.tf)} showBollinger={opt.bollinger} showSupertrend={opt.supertrend} showRsi={opt.rsi} showMacd={opt.macd} signal={strategySignal} rangeKey={d.tf} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
+        {view3d && <p className="dim" style={{ padding: '8px 16px', margin: 0, fontSize: 12 }}>3D view focuses on candles, volume and market structure. Switch to 2D for indicator overlays and strategy markers.</p>}
         <div className="legend">
           <span><i style={{ background: 'rgba(52,211,153,.35)', border: '1px solid #34d399' }} />Bullish order block</span>
           <span><i style={{ background: 'rgba(248,113,113,.35)', border: '1px solid #f87171' }} />Bearish order block</span>
+          {!view3d && opt.ema && <><span><i style={{ background: '#d4d4d8' }} />EMA 20</span><span><i style={{ background: '#a78bfa' }} />EMA 50</span></>}
           <span><i style={{ background: '#fbbf24' }} />Liquidity level or sweep</span>
           <span><i style={{ background: 'rgba(52,211,153,.22)' }} />Bullish fair value gap</span>
           <span><i style={{ background: 'rgba(251,146,60,.22)' }} />Bearish fair value gap</span>
           <span><i style={{ background: '#f87171' }} />Call open-interest wall</span><span><i style={{ background: '#34d399' }} />Put open-interest wall</span><span><i style={{ background: '#a78bfa' }} />Maximum pain</span>
+          {!view3d && opt.vwap && strategyAvailable('vwap-pullback', tf) && <span><i style={{ background: '#fbbf24' }} />Session VWAP</span>}
+          {!view3d && opt.bollinger && <span><i style={{ background: '#60a5fa' }} />Bollinger Bands (20, 2)</span>}
+          {!view3d && opt.supertrend && <span><i style={{ background: '#fb923c' }} />Supertrend (10, 3)</span>}
+          {!view3d && opt.rsi && <span><i style={{ background: '#38bdf8' }} />RSI 14 pane · 30/70 levels</span>}
+          {!view3d && opt.macd && <span><i style={{ background: '#a78bfa' }} />MACD 12/26/9 pane</span>}
+          {!view3d && strategySignal && <span><i style={{ background: strategySignal.direction === 'long' ? '#34d399' : '#f87171' }} />Latest strategy signal</span>}
           <span className="dim">Scroll to zoom · drag to pan · double-click to reset</span>
         </div>
       </div>
+
+      {d && <div className="card" style={{ padding: 'var(--card-padding)', marginTop: 20 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 10 }}>
+          <h3>Strategy signal</h3>
+          <span style={{ flex: 1 }} />
+          <label className="muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            Strategy
+            <select value={strategy} onChange={event => {
+              if (isStrategyId(event.target.value)) setSelectedStrategy(event.target.value);
+            }} aria-label="Chart strategy">
+              {STRATEGIES.map(id => <option key={id} value={id} disabled={!strategyAvailable(id, tf)}>{STRATEGY_LABELS[id]}{!strategyAvailable(id, tf) ? ' — unavailable on this timeframe' : ''}</option>)}
+            </select>
+          </label>
+        </div>
+        {strategy === 'order-block'
+          ? <p className="muted">{a?.plan ? `${a.plan.side === 'bull' ? 'Bullish' : 'Bearish'} order-block plan · ${a.plan.validity}` : 'No active order-block trade plan for the latest chart data.'} This is an algorithmic setup, not an order or recommendation.</p>
+          : strategySignal
+            ? <div>
+              <p className={strategySignal.direction === 'long' ? 'bull' : 'bear'} style={{ fontWeight: 700 }}>
+                {strategySignal.direction.toUpperCase()} · {strategySignal.status === 'forming' ? 'FORMING — unconfirmed' : 'CONFIRMED ON LATEST CANDLE'}
+              </p>
+              <p className="muted" style={{ marginTop: 6 }}>{strategySignal.reason}</p>
+              <div className="kv" style={{ marginTop: 10 }}>
+                <div><small>Signal close</small><b>{f2(strategySignal.entry)}</b></div>
+                <div><small>Indicative stop (1.5 ATR)</small><b className="bear">{f2(strategySignal.stop)}</b></div>
+                <div><small>Indicative target (2R)</small><b className="bull">{f2(strategySignal.target)}</b></div>
+              </div>
+              <p className="dim" style={{ fontSize: 12, marginTop: 8 }}>Rule-based technical signal only. Forming signals can disappear before candle close; this is not a prediction or trade recommendation.</p>
+            </div>
+            : <p className="muted">No new {STRATEGY_LABELS[strategy].toLowerCase()} signal on the latest candle.</p>}
+      </div>}
 
       {a && (
         <div className="grid3" style={{ marginTop: 20 }}>
@@ -152,10 +206,14 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
             <div className="kv">
               <div><small>Bias score</small><b>{a.biasScore.toFixed(2)}</b></div>
               <div><small>Efficiency</small><b>{a.er.toFixed(2)}</b></div>
-              <div><small>RSI 14</small><b>{a.rsi.toFixed(1)}</b></div>
+              <div><small>RSI 14</small><b>{valueAt(technical.rsi)}</b></div>
               <div><small>Relative volume</small><b>{a.rvol.toFixed(2)}×</b></div>
-              <div><small>Average true range (14)</small><b>{f2(a.atr)}</b></div>
-              <div><small>Volume-weighted average price</small><b>{f2(a.vwap)}</b></div>
+              <div><small>Average true range (14)</small><b>{valueAt(technical.atr)}</b></div>
+              <div><small>Session VWAP</small><b>{strategyAvailable('vwap-pullback', tf) ? valueAt(technical.vwap) : '— (5m–30m only)'}</b></div>
+              <div><small>EMA 20 / 50</small><b>{valueAt(technical.ema20)} / {valueAt(technical.ema50)}</b></div>
+              <div><small>Bollinger lower / upper (20, 2)</small><b>{valueAt(technical.bollinger.lower)} / {valueAt(technical.bollinger.upper)}</b></div>
+              <div><small>Supertrend (10, 3)</small><b>{valueAt(technical.supertrend.value)} · {technical.supertrend.direction[latestIndex] === 1 ? 'Bullish' : technical.supertrend.direction[latestIndex] === -1 ? 'Bearish' : '—'}</b></div>
+              <div><small>MACD / signal / histogram (12, 26, 9)</small><b>{valueAt(technical.macd.value)} / {valueAt(technical.macd.signal)} / {valueAt(technical.macd.histogram)}</b></div>
             </div>
           </div>
         </div>
@@ -169,7 +227,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
           <div className="card" style={{ padding: 'var(--card-padding)', gridColumn: '1/-1' }}><h3 style={{ marginBottom: 14 }}>Options-chain open-interest walls</h3><WallsPanel c={d?.ctx ?? null} /></div>
         </div>
       )}
-      <BacktestPanel symbol={symbol} tf={tf} />
+      <BacktestPanel symbol={symbol} tf={tf} strategy={strategy} onStrategyChange={setSelectedStrategy} />
       {a && a.events.length > 0 && (
         <div className="card" style={{ padding: 'var(--card-padding)', marginTop: 20 }}>
           <h3 style={{ marginBottom: 12 }}>Market-structure event log</h3>
