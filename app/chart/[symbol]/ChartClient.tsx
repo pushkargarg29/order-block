@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Analysis, Candle, Timeframe, Context, RegimeInfo } from '@/lib/types';
 import CandleChart from '@/components/CandleChart';
@@ -224,7 +225,13 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
           <div className="card" style={{ padding: 'var(--card-padding)' }}><h3 style={{ marginBottom: 14 }}>Futures open-interest build-up</h3><OiPanel c={d?.ctx ?? null} /></div>
           <div className="card" style={{ padding: 'var(--card-padding)' }}><h3 style={{ marginBottom: 14 }}>Higher-timeframe agreement</h3><HtfPanel c={d?.ctx ?? null} /></div>
           <div className="card" style={{ padding: 'var(--card-padding)' }}><h3 style={{ marginBottom: 14 }}>Index and India VIX regime</h3><RegimePanel c={d?.ctx ?? null} /></div>
-          <div className="card" style={{ padding: 'var(--card-padding)', gridColumn: '1/-1' }}><h3 style={{ marginBottom: 14 }}>Options-chain open-interest walls</h3><WallsPanel c={d?.ctx ?? null} /></div>
+          <div className="card options-walls-card" style={{ padding: 'var(--card-padding)', gridColumn: '1/-1' }}>
+            <div className="options-walls-heading">
+              <h3>Options-chain open-interest walls</h3>
+              <Link className="btn options-full-chain-link" href={`/options?symbol=${encodeURIComponent(symbol)}`}>All expiries &amp; strikes</Link>
+            </div>
+            <WallsPanel c={d?.ctx ?? null} />
+          </div>
         </div>
       )}
       <BacktestPanel symbol={symbol} tf={tf} strategy={strategy} onStrategyChange={setSelectedStrategy} />

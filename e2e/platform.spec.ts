@@ -238,19 +238,56 @@ test('watchlist search adds and removes an active symbol', async ({ page }) => {
 
 test('stock chart controls load a simulated backtest', async ({ page }) => {
   const errors: string[] = [];
+  const requestedExpiries: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => sessionStorage.setItem('stoclio:terms-accepted', 'true'));
   await stubJson(page, '**/api/universe', universe);
   await stubJson(page, '**/api/scan?**', emptyScan);
   await stubJson(page, '**/api/quotes?**', { at: Date.now(), coverage: 0, quotes: {} });
+  await page.route('**/api/options?**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const selectedExpiry = params.get('expiry') || expiry;
+    requestedExpiries.push(selectedExpiry);
+    return route.fulfill({ json: {
+      symbol: params.get('symbol') || 'RELIANCE',
+      name: 'Reliance Industries',
+      expiry: selectedExpiry,
+      expiries: [expiry, '2027-01-07'],
+      lotSize: 250,
+      spot: 25000,
+      rows: [],
+      metrics: { callOi: 0, putOi: 0, pcr: null, maxPain: null, atmStrike: null },
+      marketOpen: false,
+      at: Date.now()
+    } });
+  });
   await stubJson(page, '**/api/candles?**', {
     symbol: 'RELIANCE',
     name: 'Reliance Industries',
     lot: 250,
     tf: '15m',
     candles,
-    analysis: null,
-    ctx: null,
+    analysis: {
+      last: 25000, atr: 100, rsi: 50, ema20: 25000, ema50: 24900, vwap: null, er: 0.5, rvol: 1,
+      trend: 0, biasScore: 0, bias: 'neutral', choppy: true, pModel: null, score: 0, rank: 0, proximity: 0,
+      zones: [], activeZone: null, fvgs: [], liquidity: [], sweeps: [], events: [],
+      support: null, resistance: null, liquidityLevel: null, plan: null, ema20Series: [], ema50Series: [],
+      features: null, planLevels: []
+    },
+    ctx: {
+      oi: null,
+      htf: null,
+      regime: null,
+      walls: {
+        expiry: '2026-12-29', spot: 25000, callWall: 7500, callWallOi: 209875,
+        putWall: 7000, putWallOi: 106375, pcr: 0.58, maxPain: 7300, atmIv: 27.5,
+        topCalls: [{ strike: 7500, oi: 209875, chgOi: 13875 }],
+        topPuts: [{ strike: 7000, oi: 106375, chgOi: 1500 }]
+      },
+      flags: { ban: false, earnings: null },
+      adjustments: []
+    },
     regime: null,
     model: { fitted: false, trainedAt: null },
     quote: null,
@@ -281,7 +318,11 @@ test('stock chart controls load a simulated backtest', async ({ page }) => {
   await page.getByRole('option').getByRole('button').click();
   await expect(page).toHaveURL(/\/chart\/RELIANCE/);
   await expect(page.getByRole('heading', { name: 'RELIANCE', exact: true })).toBeVisible();
-
+  await page.getByRole('heading', { name: 'Options-chain open-interest walls' }).scrollIntoViewIfNeeded();
+  await expect(page.locator('.options-wall-table')).toBeHidden();
+  await expect(page.locator('.options-wall-mobile')).toBeVisible();
+  await expect(page.locator('.options-wall-mobile-side').first()).toContainText('7500');
+  await expect(page.getByRole('link', { name: 'All expiries & strikes' })).toHaveAttribute('href', '/options?symbol=RELIANCE');
   await page.getByRole('tab', { name: '3D' }).click();
   await expect(page.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: '2D' }).click();
@@ -289,5 +330,11 @@ test('stock chart controls load a simulated backtest', async ({ page }) => {
   await page.getByRole('button', { name: 'Run backtest' }).click();
   await expect(page.getByText('100 bars')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Recent simulated trades' })).toBeVisible();
+  await page.getByRole('link', { name: 'All expiries & strikes' }).click();
+  await expect(page).toHaveURL(/\/options\?symbol=RELIANCE$/);
+  await expect(page.getByLabel(/F&O stock/)).toHaveValue('RELIANCE');
+  await expect(page.locator('#options-symbol-list option')).toHaveCount(2);
+  await page.getByLabel('Expiry').selectOption('2027-01-07');
+  await expect.poll(() => requestedExpiries).toContain('2027-01-07');
   expect(errors).toEqual([]);
 });

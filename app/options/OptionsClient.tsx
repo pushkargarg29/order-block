@@ -219,13 +219,13 @@ export default function OptionsClient({ initialSymbol = 'RELIANCE' }: { initialS
       <div className="page-head">
         <div>
           <h1><span className="grad">Options Chain</span></h1>
-          <p className="muted" style={{ marginTop: 6 }}>All available NSE stock-option strikes and expiries for active F&amp;O stocks. Open a contract chart from any call or put row.</p>
+          <p className="muted" style={{ marginTop: 6 }}>Browse active F&amp;O stocks, then choose any provider-listed expiry to view its full chain and available strikes.</p>
         </div>
       </div>
 
       <section className="card options-controls" aria-label="Option chain controls">
         <form className="options-symbol-form" onSubmit={chooseStock}>
-          <label htmlFor="options-symbol">F&amp;O stock</label>
+          <label htmlFor="options-symbol">F&amp;O stock{universe.length ? ` · ${universe.length} active` : ''}</label>
           <input id="options-symbol" className="input" list="options-symbol-list" value={input} onChange={event => setInput(event.target.value.toUpperCase())}
             autoComplete="off" placeholder="Search symbol, e.g. RELIANCE" />
           <datalist id="options-symbol-list">

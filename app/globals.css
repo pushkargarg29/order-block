@@ -669,6 +669,13 @@ small,.dim,.legend,.foot-bottom{font-size:max(13px,.8125rem)}
 .options-chart-placeholder{display:grid;min-height:220px;place-items:center;padding:24px;color:var(--muted);text-align:center}
 .options-chart-time{margin-top:10px;font-size:12px}
 .options-disclaimer{margin-top:14px;font-size:12px;line-height:1.55}
+.options-walls-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.options-walls-heading h3{margin:0}
+.options-full-chain-link{flex:0 0 auto;padding:9px 13px;min-height:38px;font-size:13px}
+.options-wall-rankings{margin-top:12px}
+.options-wall-table{table-layout:fixed}
+.options-wall-table th{white-space:normal}
+.options-wall-mobile{display:none}
 .option-mobile-row{padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.018)}
 .option-mobile-row.atm{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.045)}
 .option-mobile-strike{display:flex;align-items:center;justify-content:center;min-height:34px;margin-bottom:10px;font-family:var(--mono);font-size:17px;font-weight:800}
@@ -696,6 +703,19 @@ small,.dim,.legend,.foot-bottom{font-size:max(13px,.8125rem)}
   .options-chart-head{align-items:flex-start;flex-direction:column}
   .options-chart-timeframe{align-items:flex-start;flex-direction:column}
   .options-chart-card{padding:14px}
+}
+@media(max-width:800px){
+  .options-wall-table{display:none}
+  .options-wall-mobile{display:grid;gap:8px}
+  .options-wall-mobile-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .options-wall-mobile-side{display:grid;min-width:0;gap:5px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--bg2)}
+  .options-wall-mobile-side.call{border-top:2px solid rgba(52,211,153,.55)}
+  .options-wall-mobile-side.put{border-top:2px solid rgba(248,113,113,.55)}
+  .options-wall-mobile-side small{color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.04em}
+  .options-wall-mobile-side b{overflow-wrap:anywhere;font-size:clamp(11px,3vw,13px)}
+  .options-wall-mobile-side>span{overflow-wrap:anywhere;font-size:11px}
+  .options-walls-heading{align-items:flex-start;flex-direction:column}
+  .options-full-chain-link{width:100%;justify-content:center}
 }
 @media(max-width:380px){
   .option-mobile-row{padding:8px}

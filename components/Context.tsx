@@ -169,6 +169,7 @@ export function RegimePanel({ c }: { c: Context | null }) {
 export function WallsPanel({ c }: { c: Context | null }) {
   const w = c?.walls;
   if (!w) return <p className="muted">Options-chain data is unavailable.</p>;
+  const rankings = Array.from({ length: 3 }, (_, i) => ({ call: w.topCalls[i], put: w.topPuts[i] }));
   return (
     <>
       <div className="kv">
@@ -179,13 +180,28 @@ export function WallsPanel({ c }: { c: Context | null }) {
         <div><small>At-the-money implied volatility</small><b>{w.atmIv == null ? '—' : w.atmIv.toFixed(1) + '%'}</b></div>
         <div><small>Expiry</small><b>{w.expiry}</b></div>
       </div>
-      <table className="tbl" style={{ marginTop: 12 }}><thead><tr><th>Highest call open interest</th><th>Change</th><th>Highest put open interest</th><th>Change</th></tr></thead>
-        <tbody>{[0, 1, 2].map(i => <tr key={i}>
-          <td className="mono">{w.topCalls[i] ? `${w.topCalls[i].strike} · ${w.topCalls[i].oi.toLocaleString('en-IN')}` : '—'}</td>
-          <td className={`mono ${(w.topCalls[i]?.chgOi ?? 0) >= 0 ? 'bull' : 'bear'}`}>{w.topCalls[i]?.chgOi.toLocaleString('en-IN') ?? ''}</td>
-          <td className="mono">{w.topPuts[i] ? `${w.topPuts[i].strike} · ${w.topPuts[i].oi.toLocaleString('en-IN')}` : '—'}</td>
-          <td className={`mono ${(w.topPuts[i]?.chgOi ?? 0) >= 0 ? 'bull' : 'bear'}`}>{w.topPuts[i]?.chgOi.toLocaleString('en-IN') ?? ''}</td>
-        </tr>)}</tbody></table>
+      <div className="options-wall-rankings">
+        <table className="tbl options-wall-table"><thead><tr><th>Highest call open interest</th><th>Change</th><th>Highest put open interest</th><th>Change</th></tr></thead>
+          <tbody>{rankings.map(({ call, put }, i) => <tr key={i}>
+            <td className="mono">{call ? `${call.strike} · ${call.oi.toLocaleString('en-IN')}` : '—'}</td>
+            <td className={`mono ${(call?.chgOi ?? 0) >= 0 ? 'bull' : 'bear'}`}>{call?.chgOi.toLocaleString('en-IN') ?? '—'}</td>
+            <td className="mono">{put ? `${put.strike} · ${put.oi.toLocaleString('en-IN')}` : '—'}</td>
+            <td className={`mono ${(put?.chgOi ?? 0) >= 0 ? 'bull' : 'bear'}`}>{put?.chgOi.toLocaleString('en-IN') ?? '—'}</td>
+          </tr>)}</tbody></table>
+        <div className="options-wall-mobile">
+          {rankings.map(({ call, put }, i) => (
+            <div className="options-wall-mobile-row" key={i}>
+              {([{ label: 'CALL', value: call, side: 'call' }, { label: 'PUT', value: put, side: 'put' }] as const).map(({ label, value, side }) => (
+                <div className={`options-wall-mobile-side ${side}`} key={side}>
+                  <small>{label} OI · #{i + 1}</small>
+                  <b className="mono">{value ? `${value.strike} · ${value.oi.toLocaleString('en-IN')}` : '—'}</b>
+                  <span className={(value?.chgOi ?? 0) >= 0 ? 'bull' : 'bear'}>Change {value?.chgOi.toLocaleString('en-IN') ?? '—'}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
     </>
   );
 }
