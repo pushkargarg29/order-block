@@ -1,6 +1,7 @@
 var R=require("../../chunks/ssr/[turbopack]_runtime.js")("server/app/disclaimer/page.js")
+R.c("server/chunks/ssr/[root-of-the-server]__1url_nkveb66w._.js")
+R.c("server/chunks/ssr/app_disclaimer_page_tsx_01hp__f4llurw._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_0ka54gc2mx6sv.js")
-R.c("server/chunks/ssr/[root-of-the-server]__1lr0073s329ns._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_0-amwqbrge23p._.js")
 R.c("server/chunks/ssr/[root-of-the-server]__0zinytf9lareg._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_compiled_@opentelemetry_api_index_1oy1nwhip-98t.js")

@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { LivePulse, LiveLeaders } from '@/components/home/HomeLive';
 import ScanProvider from '@/components/ScanSeed';
 import ScrollReveal from '@/components/ScrollReveal';
+import StockSearch from '@/components/StockSearch';
 import { initialScan, initialTop } from '@/lib/snapshot';
 
 const products = [
@@ -51,31 +52,35 @@ export default async function Home() {
         <div className="hero-3d" aria-hidden="true"><div className="floor" /><div className="orb o1" /><div className="orb o2" /></div>
         <section className="container hero">
           <div className="hero-copy">
-            <span className="hero-eyebrow"><span className="live-dot" /> NSE EQUITY FUTURES <i /> LIVE MARKET INTELLIGENCE</span>
+            <span className="hero-eyebrow"><span className="live-dot" /> NSE F&amp;O <i /> MARKET INTELLIGENCE</span>
             <h1 className="hero-title">
-              <span>Identify</span>
-              <span className="hero-title-highlight"><span className="hl-box"><span className="grad">Order Blocks</span></span></span>
-              <span className="grad">&amp; Liquidity</span>
+              <span>Understand</span>
+              <span className="hero-title-highlight"><span className="hl-box"><span className="grad">the market</span></span></span>
+              <span>before you act.</span>
             </h1>
-            <p className="lead">Structured analysis of order blocks, liquidity pools and liquidity sweeps across the active NSE F&amp;O universe, supported by open-interest data and quantitative ranking.</p>
-            <div className="hero-feature-grid" aria-label="Analysis capabilities">
-              <div><span>01 / STRUCTURE</span><b>Order blocks</b><small>BOS · CHoCH · fair value gaps</small></div>
-              <div><span>02 / LIQUIDITY</span><b>Market context</b><small>Sweeps · open interest · regime</small></div>
-              <div><span>03 / EXECUTION</span><b>Trade plans</b><small>Entry · invalidation · targets</small></div>
+            <p className="lead">Explore NSE F&amp;O stocks with market structure, liquidity, derivatives context and transparent analytical plans—then verify every result with the methodology and live-data status.</p>
+            <div className="hero-symbol-search">
+              <span className="hero-symbol-search-label">Analyze a symbol</span>
+              <StockSearch className="hero-stock-search" placeholder="Search symbol or company…" label="Analyze an NSE F&O stock" />
             </div>
             <div className="cta-row">
-              <Link href="/board" className="btn btn-primary">Explore the Liquidity Board <Icon name="arrow-up-right" /></Link>
-              <a href="/methodology" className="btn">Explore methodology <Icon name="arrow-right" /></a>
+              <Link href="/board" className="btn btn-primary">View market leaders <Icon name="arrow-up-right" /></Link>
+              <a href="/methodology" className="btn">Why these results? <Icon name="arrow-right" /></a>
             </div>
-            <p className="hero-footnote">6 timeframes <i /> Active NSE F&amp;O universe <i /> No account required</p>
+            <p className="hero-footnote">Search a stock <i /> Review the evidence <i /> Check the risk</p>
           </div>
           <TiltCard max={4}>
             <div className="card glass hero-card">
               <div className="hero-card-head">
                 <span className="pill neutp">MARKET SCANNER</span>
-                <div><div className="hero-card-title">Leading setup</div><div className="muted">The highest-ranked qualifying order block.</div></div>
+                <div><div className="hero-card-title">Leading setup</div><div className="muted">Ranked from the latest available scan.</div></div>
               </div>
               <LiveSetup initial={top} />
+              {top?.row?.symbol && <div className="hero-setup-actions">
+                <Link href={`/chart/${encodeURIComponent(top.row.symbol)}?tf=15m`}>Analyze symbol</Link>
+                <Link href="/plans">View plan</Link>
+                <Link href="/methodology">Why ranked?</Link>
+              </div>}
             </div>
           </TiltCard>
         </section>
@@ -106,6 +111,20 @@ export default async function Home() {
             <li key={t} className="card glass"><span className="step">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></li>
           ))}
         </ol>
+      </ScrollReveal>
+
+      <ScrollReveal className="container section">
+        <span className="pill center-pill">Why Stoclio</span>
+        <h2>Built for <span className="grad">NSE market analysis</span>, not generic market noise.</h2>
+        <p className="sub">Stoclio brings structure, liquidity and context into one review workflow—while keeping model and data limitations visible.</p>
+        <div className="why-grid">
+          <article className="card why-card"><span>01</span><h3>One consistent review workflow</h3><p>Move from universe scan to symbol chart, active levels and trade-plan review without switching analytical frameworks.</p></article>
+          <article className="card why-card"><span>02</span><h3>Context, not just a signal</h3><p>Market structure is reviewed alongside higher timeframes, open-interest build-up, options walls, index regime and availability status.</p></article>
+          <article className="card why-card"><span>03</span><h3>Transparent by design</h3><p>Scores, fitted/prior model states and fixed context adjustments are separated and explainable instead of presented as certainty.</p></article>
+          <article className="card why-card"><span>04</span><h3>Built for India’s active F&amp;O universe</h3><p>Timeframes, NSE sessions, derivatives context and contract terminology are designed around Indian stock-futures and options data.</p></article>
+          <article className="card why-card"><span>05</span><h3>Fast access, no account gate</h3><p>Explore public market analytics, methodology and symbol workflows without an account or subscription wall.</p></article>
+          <article className="card why-card"><span>06</span><h3>Evidence before conviction</h3><p>Forming, confirmed, unavailable and stale states help users distinguish a live idea from a complete and actionable review.</p></article>
+        </div>
       </ScrollReveal>
 
       <ScrollReveal className="container section product-section">

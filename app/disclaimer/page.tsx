@@ -7,14 +7,106 @@ export const metadata: Metadata = {
 };
 export default function Page() {
   return (
-    <div className="container" style={{ padding: '40px 20px' }}>
-      <div className="prose">
-        <h1 style={{ fontSize: 42, letterSpacing: -1, color: 'var(--text)' }}>Disclaimer &amp; <span className="grad">Risk</span></h1>
-        <p>Stoclio is an educational market analytics platform. It is <b>not</b> a SEBI-registered investment adviser or research analyst. Nothing displayed constitutes a recommendation to buy, sell or hold any security or derivative.</p>
-        <p>Order blocks, liquidity levels, scores and trade plans are generated algorithmically from historical price and volume data. They may be inaccurate, delayed or incomplete. Past performance does not guarantee future results.</p>
-        <p>Futures and options are leveraged instruments that carry substantial risk. SEBI studies indicate that most individual F&amp;O traders incur net losses. Trade only with capital you can afford to lose, and consider consulting a registered professional.</p>
-        <p>Market data is sourced from licensed exchange data feeds and may be delayed or inaccurate. Stoclio does not collect personal data, use tracking cookies or provide user accounts.</p>
-      </div>
-    </div>
+    <main className="container disclaimer-page">
+      <article className="prose disclaimer-prose">
+        <header className="disclaimer-heading">
+          <p className="disclaimer-kicker">Before using Stoclio</p>
+          <h1>Disclaimer &amp; <span className="grad">Risk</span></h1>
+          <p>Understand what Stoclio does, what it cannot guarantee, and how to interpret alerts, scores and trade plans safely.</p>
+        </header>
+
+        <section className="notice disclaimer-summary" aria-labelledby="essential-risk-heading">
+          <h2 id="essential-risk-heading">Essential risk summary</h2>
+          <ul>
+            <li>Stoclio is an educational market-analytics platform, not a SEBI-registered investment adviser or research analyst.</li>
+            <li>Nothing on Stoclio is a recommendation or solicitation to buy, sell or hold a security or derivative.</li>
+            <li>Scores, indicators, order blocks and trade plans can be wrong, incomplete, delayed or change as new data arrives.</li>
+            <li>Futures and options can involve leverage and rapid losses, including losses exceeding an initially planned amount in certain circumstances.</li>
+            <li>Never use a Stoclio level as the only basis for a trade or as a substitute for independent research and risk controls.</li>
+          </ul>
+        </section>
+
+        <h2>1. Nature of the service</h2>
+        <p>Stoclio analyzes market data and applies documented, rule-based and statistical methods. Its features may include market structure, order blocks, liquidity levels, fair-value gaps, indicators, open interest, options-chain context, scores, rankings and analytical trade plans.</p>
+        <p>These outputs are generated for research and education. They are not personalized advice based on your objectives, financial position or risk tolerance. A setup appropriate for another market participant may not be appropriate for you.</p>
+        <p>Stoclio is not a broker, exchange, clearing member, portfolio manager or execution service. It does not place, route or guarantee orders, fills or target/stop execution.</p>
+
+        <h2>2. No investment or trading recommendation</h2>
+        <p>Long/bullish, short/bearish, “score”, “rank”, “buy”, “sell”, “entry”, “target” and similar labels describe analytical states or plan calculations. They do not constitute a recommendation to transact.</p>
+        <p>Any decision you make remains solely yours. Consider whether the instrument, timeframe, capital, liquidity, tax treatment and position size are suitable for your circumstances, and consult appropriately registered professionals where needed.</p>
+
+        <h2>3. Scores and model outputs</h2>
+        <p>A Stoclio score is a relative platform ranking unless a page explicitly states otherwise. A model estimate may be shown separately. Neither a 0–100 score nor a model percentage is a promise of profit or the probability of profit to an individual trader.</p>
+        <ul>
+          <li>A “fitted” model can still be poorly calibrated, unstable or weaker in future market regimes.</li>
+          <li>Prior-model outputs and hand-set weights are not calibrated probabilities.</li>
+          <li>Fixed context adjustments are documented heuristics and may not have been fully point-in-time backtested.</li>
+          <li>Missing or stale context must not be interpreted as a favorable or neutral confirmation.</li>
+        </ul>
+
+        <h2>4. Market data, freshness and accuracy</h2>
+        <p>Prices and derivatives data depend on licensed feeds, instrument masters, API coverage, network availability and refresh schedules. Candle, quote, futures OI and options timestamps may differ. A live or closed-market label is not a guarantee of zero delay or complete exchange coverage.</p>
+        <ul>
+          <li>Forming candles can change until the candle closes.</li>
+          <li>Provider snapshots may be cached or delayed.</li>
+          <li>Quotes, OI and options-chain fields may be missing or partially unavailable.</li>
+          <li>Instrument masters and expiry/contract selection can change.</li>
+          <li>Outside market hours, values may represent a last-session close or last available snapshot.</li>
+        </ul>
+        <p>Always verify important prices and contract details independently before relying on a displayed level.</p>
+
+        <h2>5. Order blocks and technical levels</h2>
+        <p>Order blocks, fair-value gaps, liquidity pools and structure events are interpretations generated by rules. Another valid methodology or market participant may identify different levels. A zone can fail, disappear or be invalidated as price data changes.</p>
+        <p>Technical indicators have assumptions and lag. Moving averages, RSI, VWAP, ATR, MACD and other measures can produce false, conflicting or rapidly changing signals. Indicator availability and timeframe compatibility should be checked rather than assumed.</p>
+
+        <h2>6. Trade-plan limitations</h2>
+        <p>An analytical trade plan may show an entry, stop, invalidation level, risk measure and TP1–TP3 targets. These values are not executable orders and do not confirm fill, liquidity or slippage.</p>
+        <ul>
+          <li>A quoted entry or stop may gap through before execution.</li>
+          <li>One candle may trigger both stop and target; displayed logic cannot guarantee the order in which real orders execute.</li>
+          <li>Exchange, broker and instrument rules may prevent or alter an order.</li>
+          <li>Partial fills, spread widening, auction behavior and market impact can differ from assumed levels.</li>
+          <li>Target and stop calculations may be adjusted from exact R multiples to nearby structure or options levels; historical replay may not match live plans exactly.</li>
+        </ul>
+
+        <h2>7. Futures and options risk</h2>
+        <p>Futures and options can be highly volatile and leveraged. Losses can occur quickly. Options can lose all or substantially all of their premium, and some futures or option strategies can create losses larger than margin or initial premium. Margin calls and forced liquidation may occur.</p>
+        <p>Potential risks include, but are not limited to:</p>
+        <ul>
+          <li>Leverage and rapid adverse price movement.</li>
+          <li>Gap openings and limit moves.</li>
+          <li>Low liquidity and wide bid/ask spreads.</li>
+          <li>Expiry, settlement and assignment risk.</li>
+          <li>Open-interest and implied-volatility changes.</li>
+          <li>Corporate actions, results, news and exchange holidays.</li>
+          <li>Brokerage, taxes, exchange fees, STT and GST or other applicable charges.</li>
+        </ul>
+
+        <h2>8. Position sizing and personal risk</h2>
+        <p>No percentage, R-multiple or risk field shown by Stoclio automatically determines a safe position size for you. Consider account size, available margin, maximum acceptable loss, correlation, concentration, overnight risk and stop-execution behavior.</p>
+        <p>A plan should not be used to trade money needed for essential expenses or to replace a documented personal risk policy. Stop-losses and targets are not guarantees; in extreme markets, executions can occur away from the quoted level.</p>
+
+        <h2>9. Backtests and historical performance</h2>
+        <p>Backtests are constructed from available historical data and modeling assumptions. They may suffer from look-ahead bias, survivorship bias, unrealistic fills, incomplete costs and unavailable point-in-time OI/options context. A backtest cannot prove future performance.</p>
+        <p>Past performance is not indicative of future results. Metrics such as win rate, AUC, Brier score, profit factor or expectancy should not be used alone to assess suitability or reliability.</p>
+
+        <h2>10. External and provider information</h2>
+        <p>Exchange, index, calendar, ban-period and provider information may be delayed or unavailable. Calendar requests or third-party sources can fail or use data that differs across providers. Stoclio may show a last available or unavailable state rather than pretending a field is current.</p>
+
+        <h2>11. Educational use and user responsibility</h2>
+        <p>Use Stoclio only for education and independent analysis. Verify symbols and contracts, check the selected timeframe and market status, read the methodology and confirm all important data. Do not make a trading decision solely because an item is ranked highly or receives a bullish/bearish label.</p>
+
+        <h2>12. Limitation of liability</h2>
+        <p>To the maximum extent permitted by law, Stoclio and its operators are not responsible for trading or investment losses, missed opportunities, incorrect data, unavailable services, software errors or decisions based on displayed information. Users accept responsibility for checking data and complying with applicable laws, exchange rules and broker requirements.</p>
+
+        <h2>13. Professional and regulatory status</h2>
+        <p>Stoclio should not be represented as SEBI-registered investment advice or research unless and until the appropriate entity and registrations are obtained and verified. Registration status and regulatory obligations may change; consult official SEBI resources or an appropriately registered professional for current requirements.</p>
+
+        <section className="notice disclaimer-summary">
+          <h2>Final reminder</h2>
+          <p><b>Data + rules + uncertainty.</b> Stoclio presents analytical views, not certainty. Confirm freshness, contract details, market status and personal risk independently. If you do not understand a displayed output or cannot afford the possible loss, do not trade based on it.</p>
+        </section>
+      </article>
+    </main>
   );
 }
