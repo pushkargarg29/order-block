@@ -121,6 +121,7 @@ export function ScoreDetails({ pModel, score, rank, fitted, ctx }: {
           ) : <p>No context adjustments were applied.</p>}
         </>
       )}
+      <p>Unavailable or stale modules are not shown as favorable adjustments. Missing context should be treated as unknown, not as confirmation.</p>
       <p>Final score: <b>{score}/100</b>. Rank: <b>{rank}</b>. Ranking also accounts for proximity to the active order block.</p>
     </details>
   );

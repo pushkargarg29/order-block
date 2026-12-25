@@ -1,0 +1,3 @@
+module.exports=[98493,a=>{"use strict";function b(a,b){let c="bull"===a.side;return(c?b<=a.sl:b>=a.sl)?"stop-breached":(c?b<a.invalidation:b>a.invalidation)?"invalidation-breached":(c?b<=a.entry:b>=a.entry)?"entry-level-reached":"awaiting-entry"}a.s(["E",0,b,"e",0,function(a,c){let d=b(a,c);return"stop-breached"===d?"Stop level breached — do not enter":"invalidation-breached"===d?"Plan invalidated — do not enter":"entry-level-reached"===d?"Price at/through entry":`Await entry \xb7 ${(Math.abs(c-a.entry)/c*100).toFixed(2)}% away`}])}];
+
+//# sourceMappingURL=lib_plan-status_ts_158wf2c1w9um6._.js.map

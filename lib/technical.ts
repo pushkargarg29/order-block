@@ -27,6 +27,7 @@ export type TechnicalIndicators = {
   supertrend: { value: (number | null)[]; direction: (-1 | 1 | null)[] };
   rsi: number[];
   macd: { value: (number | null)[]; signal: (number | null)[]; histogram: (number | null)[] };
+  stochasticRsi: { k: (number | null)[]; d: (number | null)[] };
   atr: number[];
 };
 export type QuantSignal = {
@@ -125,7 +126,20 @@ export function calculateTechnicalIndicators(candles: Candle[]): TechnicalIndica
   }
   const macdHistogram = macdValue.map((value, i) => value == null || macdSignal[i] == null ? null : value - macdSignal[i]!);
 
-  return { ema20, ema50, vwap: vwapSeries(candles), bollinger, supertrend, rsi: rsiSeries(close, 14), macd: { value: macdValue, signal: macdSignal, histogram: macdHistogram }, atr: atr(candles, 14) };
+  const rsi = rsiSeries(close, 14);
+  const stochasticRsi = { k: new Array<number | null>(candles.length).fill(null), d: new Array<number | null>(candles.length).fill(null) };
+  for (let i = 13; i < candles.length; i++) {
+    if (i < 13 + 13) continue;
+    const window = rsi.slice(i - 13, i + 1);
+    const low = Math.min(...window), high = Math.max(...window);
+    const raw = high === low ? 0 : (rsi[i] - low) * 100 / (high - low);
+    stochasticRsi.k[i] = raw;
+  }
+  for (let i = 15; i < candles.length; i++) {
+    const window = stochasticRsi.k.slice(i - 2, i + 1).filter((v): v is number => v != null);
+    if (window.length === 3) stochasticRsi.d[i] = window.reduce((sum, v) => sum + v, 0) / 3;
+  }
+  return { ema20, ema50, vwap: vwapSeries(candles), bollinger, supertrend, rsi, stochasticRsi, macd: { value: macdValue, signal: macdSignal, histogram: macdHistogram }, atr: atr(candles, 14) };
 }
 
 function sessionDay(timestamp: number): number {

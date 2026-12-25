@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "functions": {
+    "/_middleware": {
+      "runtime": "nodejs",
+      "matchers": [
+        {
+          "missing": [
+            {
+              "type": "header",
+              "key": "next-router-prefetch"
+            },
+            {
+              "type": "header",
+              "key": "purpose",
+              "value": "prefetch"
+            }
+          ],
+          "regexp": "^(?:\\/(_next\\/data\\/[^/]{1,}))?(?:\\/((?!_next\\/static|_next\\/image|favicon.ico|icon.svg|robots.txt).*))(\\.json|\\.rsc|\\.segments\\/.+\\.segment\\.rsc)?[\\/#\\?]?$",
+          "originalSource": "/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt).*)"
+        }
+      ]
+    },
+    "/api/assistant": {
+      "maxDuration": 300
+    },
+    "/api/backtest": {
+      "maxDuration": 120
+    },
+    "/api/candles": {
+      "maxDuration": 60
+    },
+    "/api/market-feed": {},
+    "/api/options": {
+      "maxDuration": 30
+    },
+    "/api/options/chart": {
+      "maxDuration": 60
+    },
+    "/api/quotes": {},
+    "/api/scan": {
+      "maxDuration": 300
+    },
+    "/api/top": {
+      "maxDuration": 300
+    },
+    "/api/universe": {},
+    "/api/warm": {
+      "maxDuration": 300
+    }
+  }
+}

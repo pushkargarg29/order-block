@@ -1,6 +1,27 @@
 export const methodologyHtml = String.raw`<div class="container" style="padding:40px 20px"><div class="prose">
 <h1 style="font-size:42px;letter-spacing:-1px;color:var(--text)">How <span class="grad">Stoclio</span> scores order blocks</h1>
 <p>Stoclio translates Smart Money Concepts (SMC) into deterministic rules, evaluates them with walk-forward backtesting, fits a probability model, and applies five market-context adjustments. The methodology below defines how each metric is calculated.</p>
+<h2>Public guide, live-data status and accuracy</h2>
+<p>This page is public and explains the rules used to calculate Stoclio&apos;s indicators and setups. It is not a registration-only or “secret” explanation. A displayed live number may change as candles close or a data source refreshes, so the chart&apos;s timestamp and data-status label are part of the result.</p>
+<div class="notice"><b>Do not interpret “live” as guaranteed real-time exchange-feed accuracy.</b> Stoclio uses available market-provider data and may use a websocket, quote fallback, cached/verified candle history or stale data. Missing or delayed context is shown rather than silently treated as neutral or favorable. Refresh and verify against the exchange/provider when a result will be used for a decision.</div>
+<h3>What refreshes in practice</h3>
+<ul>
+<li><b>Intraday chart requests:</b> chart data is requested on approximately a 60-second cadence (daily charts approximately every 5 minutes).</li>
+<li><b>Market scans:</b> intraday scans are cached/refreshed on approximately a 3-minute cadence; the daily scan is approximately 5 minutes.</li>
+<li><b>Today&apos;s 5-minute candle source:</b> cached for up to approximately 4 minutes during market hours.</li>
+<li><b>Live ticks:</b> where the authorized market feed is connected, ticks can update the current/forming candle provisionally. Candle analysis is replaced by verified candle data when refreshed.</li>
+<li><b>Historical candles:</b> provider/API history is cached and may not represent the exact latest exchange tick.</li>
+</ul>
+<p>These intervals are implementation targets and upper cache limits, not delivery promises. Provider outages, authentication, rate limits, exchange maintenance and network latency can delay or omit updates.</p>
+<h3>How to read live values</h3>
+<ol>
+<li><b>Check the status and timestamp.</b> A live, partial, delayed, missing or waiting label explains whether a complete current snapshot is available.</li>
+<li><b>Separate completed from forming bars.</b> A setup based on the forming candle can change when that candle closes. Higher-timeframe calculations use completed bars where stated.</li>
+<li><b>Check whether every context module is available.</b> Missing OI, options-chain or index context should not be confused with a zero or favorable adjustment.</li>
+<li><b>Cross-check unusual values.</b> Verify large moves, stale timestamps or implausible OI/price combinations against a current exchange/provider source.</li>
+</ol>
+<h3>Worked examples are illustrative, not live recommendations</h3>
+<p>The examples in this guide use deliberately chosen values to demonstrate arithmetic. They are not copied from or claimed to be current NSE prices, OI, options levels or recommendations. A live Stoclio page should show timestamp/source-dependent values in the relevant chart or board.</p>
 <p><b>Terms and abbreviations:</b> futures and options (F&amp;O), order block (OB), fair value gap (FVG), open interest (OI), average true range (ATR), higher timeframe (HTF), relative strength index (RSI), exponential moving average (EMA), volume-weighted average price (VWAP), put-call ratio (PCR), relative volume (RVOL), last traded price (LTP), take-profit target (TP), risk unit (R), stop loss (SL), and risk-to-reward ratio (R:R). Maximum favorable excursion (MFE) and maximum adverse excursion (MAE) measure the greatest favorable and unfavorable price movement during a trade. Break of structure (BOS) and change of character (CHoCH) describe confirmed changes in market structure. Buy-side and sell-side liquidity are abbreviated as BSL and SSL.</p>
 
 <h2>1. Universe</h2>

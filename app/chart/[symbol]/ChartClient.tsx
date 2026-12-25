@@ -24,6 +24,14 @@ import { calculateTechnicalIndicators, isStrategyId, latestStrategySignal, STRAT
 type Resp = { symbol: string; name: string; lot: number; tf: Timeframe; candles: Candle[]; analysis: Analysis | null; ctx: Context | null; regime: RegimeInfo | null;
   model: { fitted: boolean; trainedAt: string | null }; quote: { ltp: number; changePct: number; receivedAt: number } | null; at: number };
 
+const TRADING_STYLE_INDICATORS = {
+  Scalping: ['VWAP', 'EMA 9 / 21', 'RSI 14', 'Stochastic RSI', 'MACD', 'Bollinger Bands', 'Supertrend', 'ATR', 'Opening Range', 'Volume'],
+  Intraday: ['VWAP', 'EMA 20 / 50', 'RSI 14', 'MACD', 'Bollinger Bands', 'ATR', 'Supertrend', 'Stochastic', 'CCI', 'ADX'],
+  Swing: ['SMA 50 / 200', 'EMA 20 / 50', 'RSI 14', 'MACD', 'Bollinger Bands', 'ATR', 'ADX', 'Stochastic RSI', 'Parabolic SAR', 'On-Balance Volume']
+} as const;
+type TradingStyle = keyof typeof TRADING_STYLE_INDICATORS;
+const CHART_READY_INDICATORS = new Set(['VWAP', 'EMA 20 / 50', 'RSI 14', 'MACD', 'Bollinger Bands', 'Supertrend']);
+
 export default function ChartClient({ symbol, initialTf, syncTimeframe, initial = null }: { symbol: string; initialTf: Timeframe; syncTimeframe: boolean; initial?: Resp | null }) {
   const [selectedTf, setTf, hydrated] = useTimeframe();
   const tf = hydrated ? selectedTf : initialTf;
@@ -31,6 +39,8 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
   const [err, setErr] = useState<string | null>(null);
   const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true, vwap: false, bollinger: false, supertrend: false, rsi: false, macd: false });
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyId>('order-block');
+  const [tradingStyle, setTradingStyle] = useState<TradingStyle>('Intraday');
+  const [selectedIndicator, setSelectedIndicator] = useState<string>(TRADING_STYLE_INDICATORS.Intraday[0]);
   const [view3d, setView3d] = useState(false);
   const router = useRouter();
   const liveQuotes = useLiveQuotes([symbol]);
@@ -107,8 +117,40 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
       <RegimeBar r={d?.regime ?? null} />
       {d?.ctx?.flags.ban && <div className="notice err" style={{ marginBottom: 16 }}>⚠ {symbol} is in the F&amp;O ban period — no fresh derivative positions allowed.</div>}
 
+      <div className="card trading-toolbox">
+        <div className="trading-toolbox-head">
+          <div>
+            <h3>Trading style & indicators</h3>
+            <p className="muted">Choose a style and indicator, then verify whether it is chart-ready.</p>
+          </div>
+          <label>Trading style
+            <select value={tradingStyle} onChange={e => {
+              const style = e.target.value as TradingStyle;
+              setTradingStyle(style);
+              setSelectedIndicator(TRADING_STYLE_INDICATORS[style][0]);
+            }} aria-label="Trading style">
+              {Object.keys(TRADING_STYLE_INDICATORS).map(style => <option key={style}>{style}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="indicator-catalog" aria-label={`${tradingStyle} indicator choices`}>
+          {TRADING_STYLE_INDICATORS[tradingStyle].map(indicator => (
+            <button type="button" key={indicator} className={selectedIndicator === indicator ? 'on' : ''} onClick={() => setSelectedIndicator(indicator)}>
+              <span>{indicator}</span>
+              <small>{CHART_READY_INDICATORS.has(indicator) ? 'Chart-ready' : 'Values/catalog only'}</small>
+            </button>
+          ))}
+        </div>
+        <p className="indicator-selection">
+          <b>{selectedIndicator}</b>
+          {CHART_READY_INDICATORS.has(selectedIndicator)
+            ? ' is available in the chart controls or quantitative-indicator values. Enable the matching overlay/pane before interpreting it.'
+            : ' is catalogued for this style but is not yet fully plotted. Do not treat a catalog entry as an active chart signal.'}
+        </p>
+      </div>
+
       <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--line)', alignItems: 'center' }}>
+        <div className="chart-controls">
           <LiveBadge at={currentQuote ? currentQuote.receivedAt ?? d?.at : null} coverage={d ? (currentQuote ? 1 : 0) : undefined} coverageScope="this symbol" sampleLabel="Quote sampled" />
           <span className="dim" title="Live market-price stream">{feedStatus === 'connected' ? 'WebSocket live' : feedStatus === 'connecting' ? 'Connecting live feed…' : feedStatus === 'reconnecting' ? 'Reconnecting live feed…' : 'Live stream off-hours'}</span>
           <div className="seg" role="tablist" aria-label="Chart view">
@@ -188,7 +230,10 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
             </div>
           </div>
           <div className="card" style={{ padding: 'var(--card-padding)' }}>
-            <h3 style={{ marginBottom: 14 }}>Trade plan</h3>
+            <div className="plan-card-heading">
+              <h3>Trade plan</h3>
+              {a.plan && <span className={`pill pill-sm plan-lifecycle ${planState}`}>{planState === 'entry-level-reached' ? 'At entry' : planState === 'invalidation-breached' ? 'Invalidated' : planState === 'stop-breached' ? 'Stop breached' : 'Awaiting entry'}</span>}
+            </div>
             {a.plan ? <>
               <div className="kv">
                 <div><small>{a.plan.side === 'bull' ? 'Long entry' : 'Short entry'}</small><b className="grad">{f2(a.plan.entry)}</b></div>
@@ -208,6 +253,7 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
               <div><small>Bias score</small><b>{a.biasScore.toFixed(2)}</b></div>
               <div><small>Efficiency</small><b>{a.er.toFixed(2)}</b></div>
               <div><small>RSI 14</small><b>{valueAt(technical.rsi)}</b></div>
+              <div><small>Stochastic RSI 14 (14, 3)</small><b>{technical.stochasticRsi.k[latestIndex] == null ? '—' : technical.stochasticRsi.k[latestIndex]!.toFixed(2)} / {technical.stochasticRsi.d[latestIndex] == null ? '—' : technical.stochasticRsi.d[latestIndex]!.toFixed(2)} (K/D)</b></div>
               <div><small>Relative volume</small><b>{a.rvol.toFixed(2)}×</b></div>
               <div><small>Average true range (14)</small><b>{valueAt(technical.atr)}</b></div>
               <div><small>Session VWAP</small><b>{strategyAvailable('vwap-pullback', tf) ? valueAt(technical.vwap) : '— (5m–30m only)'}</b></div>
