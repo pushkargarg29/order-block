@@ -1485,6 +1485,37 @@ body{
 
 /* In-house Stoclio AI assistant */
 .stoclio-ai-root{position:fixed;right:24px;bottom:24px;z-index:120}
+.market-ticker{position:fixed;right:0;bottom:0;left:0;z-index:110;height:38px;overflow:hidden;border-top:1px solid rgba(255,255,255,.13);background:rgba(7,7,9,.96);box-shadow:0 -10px 32px rgba(0,0,0,.38);backdrop-filter:blur(18px)}
+.market-ticker-track{display:flex;width:max-content;min-width:100%;height:100%;align-items:center;white-space:nowrap}
+.market-ticker-group{display:flex;height:100%;align-items:center}
+.market-ticker-indices{background:rgba(255,255,255,.025)}
+.ticker-item{display:flex;height:100%;align-items:center;gap:8px;padding:0 15px;border-right:1px solid var(--hairline)}
+.ticker-item b{font-size:10px;letter-spacing:.09em;color:var(--muted)}
+.ticker-item strong{font-size:12px}
+.ticker-item em{font-size:11px;font-style:normal;font-weight:800}
+.ticker-item .ticker-unavailable{color:var(--dim);font-size:9px;font-weight:600}
+.market-ticker-label{display:flex;height:100%;align-items:center;gap:7px;padding:0 13px;border-right:1px solid var(--hairline);color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.11em}
+.ticker-pulse{width:6px;height:6px;border-radius:50%;background:var(--bull);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
+.ticker-side-label{padding:0 8px;font-size:8px;font-weight:900;letter-spacing:.12em}
+.ticker-side-label.gainers{color:var(--bull)}
+.ticker-side-label.losers{color:var(--bear)}
+.ticker-mover{display:flex;height:100%;align-items:center;gap:6px;padding:0 10px;border-right:1px solid var(--hairline);font-size:10px}
+.ticker-mover b{font-size:10px}
+.ticker-mover em{font-size:10px;font-style:normal;font-weight:800}
+.ticker-no-movers{padding:0 12px;color:var(--dim);font-size:10px}
+body{padding-bottom:38px}
+.stoclio-ai-root{bottom:62px}
+@keyframes ticker-run{from{transform:translateX(0)}to{transform:translateX(-18%)}}
+@media(min-width:761px){
+  .market-ticker-track{animation:ticker-run 38s ease-in-out infinite alternate}
+  .market-ticker-track:hover{animation-play-state:paused}
+}
+@media(max-width:760px){
+  .market-ticker-track{overflow-x:auto;width:100%}
+  .ticker-item{padding:0 10px}
+  .market-ticker-label{display:none}
+  .stoclio-ai-root{right:14px;bottom:52px}
+}
 .stoclio-ai-launcher{display:flex;align-items:center;gap:9px;min-height:54px;padding:0 18px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:linear-gradient(145deg,#f4f4f5,#b9b9be);color:#111113;font-size:14px;font-weight:800;box-shadow:0 12px 36px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s}
 .stoclio-ai-launcher>span:first-child{font-size:19px}
 .stoclio-ai-launcher.open{width:54px;justify-content:center;padding:0;font-size:24px}
@@ -1518,6 +1549,10 @@ body{
 .stoclio-ai-symbol-hint{padding:0 14px 8px}
 .stoclio-ai-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow:auto;padding:14px}
 .stoclio-ai-message{max-width:92%;margin:0;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.035);color:var(--muted);font-size:13px;line-height:1.55;white-space:pre-line}
+.stoclio-ai-message p{white-space:pre-line}
+.stoclio-ai-message.assistant{position:relative;padding-bottom:29px}
+.stoclio-ai-copy{position:absolute;right:8px;bottom:6px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:var(--dim);font-size:9px}
+.stoclio-ai-copy:hover{color:var(--text);border-color:var(--sky)}
 .stoclio-ai-message.user{align-self:flex-end;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:var(--text)}
 .stoclio-ai-suggestions{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
 .stoclio-ai-suggestions button{flex:0 0 auto;padding:7px 9px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--muted);font-size:11px;white-space:nowrap}

@@ -116,6 +116,12 @@
       "namedRegex": "^/api/candles(?:/)?$"
     },
     {
+      "page": "/api/indices",
+      "regex": "^/api/indices(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/indices(?:/)?$"
+    },
+    {
       "page": "/api/market-feed",
       "regex": "^/api/market\\-feed(?:/)?$",
       "routeKeys": {},

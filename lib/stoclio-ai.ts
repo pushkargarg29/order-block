@@ -250,6 +250,44 @@ function freshnessSection(snapshot: InsightSnapshot): string[] {
   return lines;
 }
 
+function riskSection(snapshot: InsightSnapshot, analysis: InsightAnalysis): string[] {
+  const lines = [
+    `Risk checklist · ${snapshot.symbol} · ${snapshot.tf.toUpperCase()}:`
+  ];
+  if (analysis.plan) {
+    lines.push(`Plan invalidation: ${price(analysis.plan.invalidation)} · stop ${price(analysis.plan.sl)} · entry ${price(analysis.plan.entry)}. A close through the published invalidation level invalidates the analytical plan; the latest quote is not an order-fill confirmation.`);
+  } else {
+    lines.push('No analytical trade plan is available, so no symbol-specific stop or invalidation level should be inferred.');
+  }
+  lines.push(`Volatility: ATR(14) ${price(analysis.atr)} (${analysis.last ? (analysis.atr / analysis.last * 100).toFixed(2) : '0.00'}% of price). Higher ATR generally means wider normal moves and execution uncertainty.`);
+  if (snapshot.ctx?.flags.ban) lines.push('F&O ban: fresh derivative positions may be restricted; verify the current NSE ban status.');
+  if (snapshot.ctx?.flags.earnings) lines.push(`Results date reported: ${snapshot.ctx.flags.earnings}; event risk may be unusually high.`);
+  if (!snapshot.quote) lines.push('Quote freshness: unavailable; risk levels should not be used until a current quote is verified.');
+  lines.push('Confirm liquidity, slippage, position size and exchange limits independently. Stoclio levels are not personalized risk limits.');
+  return lines;
+}
+
+function watchSection(snapshot: InsightSnapshot, analysis: InsightAnalysis): string[] {
+  const lines = [
+    `Monitoring checklist · ${snapshot.symbol} · ${snapshot.tf.toUpperCase()}:`
+  ];
+  lines.push(analysis.activeZone
+    ? `Watch for interaction with the active ${analysis.activeZone.side === 'bull' ? 'demand' : 'supply'} zone ${price(analysis.activeZone.bottom)}–${price(analysis.activeZone.top)} and whether it confirms, rejects or closes through the zone.`
+    : 'No active order block is available; wait for a confirmed structure/zone rather than assuming one exists.');
+  if (analysis.plan) {
+    lines.push(`Monitor entry ${price(analysis.plan.entry)}, stop ${price(analysis.plan.sl)} and invalidation ${price(analysis.plan.invalidation)}. Confirming a level on screen is not the same as an executed order.`);
+  }
+  lines.push(`Momentum checks: RSI(14) ${analysis.rsi.toFixed(1)}, EMA20/EMA50 ${price(analysis.ema20)} / ${price(analysis.ema50)}, and relative volume ${analysis.rvol.toFixed(2)}×.`);
+  if (snapshot.ctx?.htf?.frames.length) {
+    lines.push(`Higher-timeframe confirmation: ${snapshot.ctx.htf.frames.map(frame => `${frame.tf.toUpperCase()} ${frame.label}`).join(' · ')}.`);
+  } else {
+    lines.push('Higher-timeframe confirmation is unavailable in this snapshot.');
+  }
+  if (!snapshot.quote) lines.push('Waiting for a fresh quote sample: the latest available candle may not represent current market price.');
+  else lines.push(`Latest quote received ${fmtIST(snapshot.quote.receivedAt, true)} IST; compare it with the candle timestamp and provider status.`);
+  return lines;
+}
+
 function dailySection(snapshot: InsightSnapshot): string[] {
   const quote = snapshot.quote;
   if (!quote) {
@@ -283,7 +321,9 @@ export function answerStoclioAI(
   const asksFreshness = matches(question, /\b(data|fresh|time|history|coverage|candle|quote|latest)\b/);
   const asksDaily = matches(question, /\b(daily|today|day change|day high|day low|day volume|previous close|prev close)\b/);
   const asksAdvice = matches(question, /\b(buy|sell|recommend|advice|should i|enter now|trade now)\b/);
-  const asksAnything = asksSetup || asksTechnicals || asksLevels || asksStructure || asksContext || asksFreshness || asksDaily;
+  const asksRisk = matches(question, /\b(risk|risks|invalidation|invalidated|stop|scenario|what could go wrong|downside)\b/);
+  const asksWatch = matches(question, /\b(watch|monitor|checklist|next|alert|confirm|confirmation|conditions)\b/);
+  const asksAnything = asksSetup || asksTechnicals || asksLevels || asksStructure || asksContext || asksFreshness || asksDaily || asksRisk || asksWatch;
   const sections: string[][] = [];
   if (asksSetup || !asksAnything) sections.push(setupSection(snapshot, analysis));
   if (asksTechnicals) sections.push(technicalSection(analysis));
@@ -292,6 +332,11 @@ export function answerStoclioAI(
   if (asksContext) sections.push(contextSection(snapshot.ctx));
   if (asksFreshness) sections.push(freshnessSection(snapshot));
   if (asksDaily) sections.push(dailySection(snapshot));
+  if (asksRisk) sections.push(riskSection(snapshot, analysis));
+  if (asksWatch) sections.push(watchSection(snapshot, analysis));
   if (asksAdvice) sections.push(['I can explain Stoclio’s data and analytical levels, but cannot recommend whether you should buy or sell. Verify data freshness and apply your own risk limits.']);
+  if (asksAnything && !asksAdvice) sections.push([
+    'Decision support: this answer summarizes available Stoclio data, not certainty. Recheck candle/quote freshness, missing enrichment and price invalidation before acting.'
+  ]);
   return [`${snapshot.symbol} · ${snapshot.tf.toUpperCase()}`, ...sections.flat()].join('\n');
 }

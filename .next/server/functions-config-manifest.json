@@ -30,6 +30,7 @@
     "/api/candles": {
       "maxDuration": 60
     },
+    "/api/indices": {},
     "/api/market-feed": {},
     "/api/options": {
       "maxDuration": 30

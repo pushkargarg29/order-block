@@ -9,6 +9,7 @@ import ScrollProgress from '@/components/ScrollProgress';
 import TimeframeProvider from '@/components/TimeframeProvider';
 import MarketFeedProvider from '@/components/MarketFeedProvider';
 import StoclioAI from '@/components/StoclioAI';
+import MarketTicker from '@/components/MarketTicker';
 import { getSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Navbar />
               <main>{children}</main>
               <Footer />
+              <MarketTicker />
               <Prefetcher />
               <StoclioAI />
             </MarketFeedProvider>

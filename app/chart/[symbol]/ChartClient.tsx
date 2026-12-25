@@ -29,14 +29,26 @@ const TRADING_STYLE_INDICATORS = {
   Swing: ['SMA 50 / 200', 'EMA 20 / 50', 'RSI 14', 'MACD', 'Bollinger Bands', 'ATR', 'ADX', 'Stochastic RSI', 'Parabolic SAR', 'On-Balance Volume']
 } as const;
 type TradingStyle = keyof typeof TRADING_STYLE_INDICATORS;
-const CHART_READY_INDICATORS = new Set(['VWAP', 'EMA 20 / 50', 'RSI 14', 'MACD', 'Bollinger Bands', 'Supertrend']);
+const CHART_READY_INDICATORS = new Set(['VWAP', 'EMA 20 / 50', 'RSI 14', 'Stochastic RSI', 'MACD', 'Bollinger Bands', 'Supertrend', 'ATR', 'Volume']);
+
+const indicatorOption: Record<string, 'vwap' | 'ema' | 'rsi' | 'stochasticRsi' | 'macd' | 'bollinger' | 'supertrend' | 'atr' | 'volume'> = {
+  'VWAP': 'vwap',
+  'EMA 20 / 50': 'ema',
+  'RSI 14': 'rsi',
+  'Stochastic RSI': 'stochasticRsi',
+  'MACD': 'macd',
+  'Bollinger Bands': 'bollinger',
+  'Supertrend': 'supertrend',
+  'ATR': 'atr',
+  'Volume': 'volume'
+};
 
 export default function ChartClient({ symbol, initialTf, syncTimeframe, initial = null }: { symbol: string; initialTf: Timeframe; syncTimeframe: boolean; initial?: Resp | null }) {
   const [selectedTf, setTf, hydrated] = useTimeframe();
   const tf = hydrated ? selectedTf : initialTf;
   const [d, setD] = useState<Resp | null>(initial);
   const [err, setErr] = useState<string | null>(null);
-  const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true, vwap: false, bollinger: false, supertrend: false, rsi: false, macd: false });
+  const [opt, setOpt] = useState({ fvg: true, ema: true, plan: true, walls: true, vwap: false, bollinger: false, supertrend: false, rsi: false, stochasticRsi: false, macd: false, atr: false, volume: false });
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyId>('order-block');
   const [tradingStyle, setTradingStyle] = useState<TradingStyle>('Intraday');
   const [selectedIndicator, setSelectedIndicator] = useState<string>(TRADING_STYLE_INDICATORS.Intraday[0]);
@@ -62,6 +74,12 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
     const value = values[latestIndex];
     return value == null || !Number.isFinite(value) ? '—' : f2(value);
   };
+
+  useEffect(() => {
+    const option = indicatorOption[selectedIndicator];
+    if (!option) return;
+    setOpt(current => ({ ...current, [option]: true }));
+  }, [selectedIndicator]);
 
   useEffect(() => { if (syncTimeframe) setTf(initialTf); }, [initialTf, syncTimeframe, setTf]);
 
@@ -157,15 +175,15 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
           </div>
           <span style={{ flex: 1 }} />
           {!view3d && <>
-            {(['fvg', 'ema', 'plan', 'walls', 'vwap', 'bollinger', 'supertrend', 'rsi', 'macd'] as const).map(k => (
+            {(['fvg', 'ema', 'plan', 'walls', 'vwap', 'bollinger', 'supertrend', 'rsi', 'stochasticRsi', 'macd', 'atr', 'volume'] as const).map(k => (
               <label key={k} className="muted" style={{ fontSize: 13, display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
                 <input type="checkbox" checked={k === 'vwap' ? opt.vwap && strategyAvailable('vwap-pullback', tf) : opt[k]} disabled={k === 'vwap' && !strategyAvailable('vwap-pullback', tf)} onChange={e => setOpt(o => ({ ...o, [k]: e.target.checked }))} />
-                {k === 'fvg' ? 'Fair value gaps' : k === 'ema' ? 'EMA 20/50' : k === 'plan' ? 'Trade plan' : k === 'walls' ? 'Option OI walls' : k === 'vwap' ? 'Session VWAP (5m–30m)' : k === 'bollinger' ? 'Bollinger Bands' : k === 'supertrend' ? 'Supertrend' : k === 'rsi' ? 'RSI 14 pane' : 'MACD pane'}
+                {k === 'fvg' ? 'Fair value gaps' : k === 'ema' ? 'EMA 20/50' : k === 'plan' ? 'Trade plan' : k === 'walls' ? 'Option OI walls' : k === 'vwap' ? 'Session VWAP (5m–30m)' : k === 'bollinger' ? 'Bollinger Bands' : k === 'supertrend' ? 'Supertrend' : k === 'rsi' ? 'RSI 14 pane' : k === 'stochasticRsi' ? 'Stochastic RSI' : k === 'macd' ? 'MACD pane' : k === 'atr' ? 'ATR 14' : k === 'volume' ? 'Volume' : k}
               </label>
             ))}
           </>}
         </div>
-        {d && view3d ? <Chart3D candles={chartCandles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={chartCandles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} showVwap={opt.vwap && strategyAvailable('vwap-pullback', d.tf)} showBollinger={opt.bollinger} showSupertrend={opt.supertrend} showRsi={opt.rsi} showMacd={opt.macd} signal={strategySignal} rangeKey={d.tf} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
+        {d && view3d ? <Chart3D candles={chartCandles} a={a} walls={opt.walls ? d.ctx?.walls ?? null : null} /> : d ? <CandleChart candles={chartCandles} a={a} showFvg={opt.fvg} showEma={opt.ema} showPlan={opt.plan} showVwap={opt.vwap && strategyAvailable('vwap-pullback', d.tf)} showBollinger={opt.bollinger} showSupertrend={opt.supertrend} showRsi={opt.rsi} showStochasticRsi={opt.stochasticRsi} showAtr={opt.atr} showVolume={opt.volume} showMacd={opt.macd} signal={strategySignal} rangeKey={d.tf} daily={d.tf === '1d'} walls={d.ctx?.walls ?? null} showWalls={opt.walls} /> : <div className="skeleton chart-skel" style={{ borderRadius: 0 }} />}
         {view3d && <p className="dim" style={{ padding: '8px 16px', margin: 0, fontSize: 12 }}>3D view focuses on candles, volume and market structure. Switch to 2D for indicator overlays and strategy markers.</p>}
         <div className="legend">
           <span><i style={{ background: 'rgba(52,211,153,.35)', border: '1px solid #34d399' }} />Bullish order block</span>

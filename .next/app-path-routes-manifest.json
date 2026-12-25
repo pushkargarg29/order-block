@@ -4,6 +4,7 @@
   "/api/assistant/route": "/api/assistant",
   "/api/backtest/route": "/api/backtest",
   "/api/candles/route": "/api/candles",
+  "/api/indices/route": "/api/indices",
   "/api/market-feed/route": "/api/market-feed",
   "/api/options/chart/route": "/api/options/chart",
   "/api/options/route": "/api/options",

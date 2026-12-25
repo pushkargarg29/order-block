@@ -19,7 +19,7 @@ import type { Analysis, Candle, OptionWalls } from '@/lib/types';
 import { calculateTechnicalIndicators, type QuantSignal } from '@/lib/technical';
 import { fmtIST } from '@/lib/time';
 
-type Props = { candles: Candle[]; a: Analysis | null; showFvg: boolean; showEma: boolean; showPlan: boolean; daily: boolean; walls?: OptionWalls | null; showWalls?: boolean; showVwap?: boolean; showBollinger?: boolean; showSupertrend?: boolean; showRsi?: boolean; showMacd?: boolean; signal?: QuantSignal | null; rangeKey?: string; initialCount?: number; interactive?: boolean; height?: number; compact?: boolean };
+type Props = { candles: Candle[]; a: Analysis | null; showFvg: boolean; showEma: boolean; showPlan: boolean; daily: boolean; walls?: OptionWalls | null; showWalls?: boolean; showVwap?: boolean; showBollinger?: boolean; showSupertrend?: boolean; showRsi?: boolean; showStochasticRsi?: boolean; showAtr?: boolean; showVolume?: boolean; showMacd?: boolean; signal?: QuantSignal | null; rangeKey?: string; initialCount?: number; interactive?: boolean; height?: number; compact?: boolean };
 type ChartData = Pick<Props, 'candles' | 'a' | 'showFvg' | 'showEma' | 'showPlan' | 'daily' | 'walls' | 'showWalls' | 'showVwap' | 'showBollinger' | 'showSupertrend' | 'signal' | 'compact'>;
 
 const utcTime = (timestamp: number): UTCTimestamp => Math.floor(timestamp / 1000) as UTCTimestamp;
@@ -169,7 +169,7 @@ function drawOverlays(canvas: HTMLCanvasElement, chart: IChartApi, series: ISeri
   ctx.restore();
 }
 
-export default function CandleChart({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls = true, showVwap = false, showBollinger = false, showSupertrend = false, showRsi = false, showMacd = false, signal = null, rangeKey = daily ? 'daily' : 'intraday', initialCount = 120, interactive = true, height, compact = false }: Props) {
+export default function CandleChart({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls = true, showVwap = false, showBollinger = false, showSupertrend = false, showRsi = false, showStochasticRsi = false, showAtr = false, showVolume = false, showMacd = false, signal = null, rangeKey = daily ? 'daily' : 'intraday', initialCount = 120, interactive = true, height, compact = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const chartElement = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -186,6 +186,10 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
   const macdRef = useRef<ISeriesApi<'Line'> | null>(null);
   const macdSignalRef = useRef<ISeriesApi<'Line'> | null>(null);
   const macdHistogramRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const stochasticKRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const stochasticDRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const atrRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const candlesByTime = useRef(new Map<number, Candle>());
   const overlayData = useRef<ChartData>({ candles, a, showFvg, showEma, showPlan, daily, walls, showWalls, showVwap, showBollinger, showSupertrend, signal, compact });
   const drawRef = useRef<() => void>(() => {});
@@ -301,6 +305,20 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       macdPane.setHeight(78);
       macdHistogram?.createPriceLine({ price: 0, color: 'rgba(161,161,170,.45)', lineStyle: LineStyle.Dashed, axisLabelVisible: false });
     }
+    const stochasticPane = showStochasticRsi ? chart.addPane() : null;
+    const stochasticK = stochasticPane?.addSeries(LineSeries, { title: 'Stoch RSI %K', color: '#38bdf8', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false }) ?? null;
+    const stochasticD = stochasticPane?.addSeries(LineSeries, { title: 'Stoch RSI %D', color: '#fbbf24', lineWidth: 1, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false }) ?? null;
+    if (stochasticPane) {
+      stochasticPane.setHeight(78);
+      stochasticK?.createPriceLine({ price: 80, color: 'rgba(248,113,113,.65)', lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '80' });
+      stochasticK?.createPriceLine({ price: 20, color: 'rgba(52,211,153,.65)', lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '20' });
+    }
+    const atrPane = showAtr ? chart.addPane() : null;
+    const atrSeries = atrPane?.addSeries(LineSeries, { title: 'ATR 14', color: '#fb923c', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false }) ?? null;
+    if (atrPane) atrPane.setHeight(64);
+    const volumePane = showVolume ? chart.addPane() : null;
+    const volumeSeries = volumePane?.addSeries(HistogramSeries, { title: 'Volume', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false }) ?? null;
+    if (volumePane) volumePane.setHeight(58);
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
     ema20Ref.current = ema20;
@@ -314,6 +332,10 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
     macdRef.current = macd;
     macdSignalRef.current = macdSignal;
     macdHistogramRef.current = macdHistogram;
+    stochasticKRef.current = stochasticK;
+    stochasticDRef.current = stochasticD;
+    atrRef.current = atrSeries;
+    volumeRef.current = volumeSeries;
 
     let frame = 0;
     const draw = () => {
@@ -363,7 +385,7 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
       drawRef.current = () => {};
       candleCount.current = 0;
     };
-  }, [daily, initialCount, interactive, rangeKey, showMacd, showRsi]);
+  }, [daily, initialCount, interactive, rangeKey, showMacd, showRsi, showStochasticRsi, showAtr, showVolume]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -414,6 +436,14 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
     bollingerLower.applyOptions({ visible: !compact && showBollinger });
     supertrend.applyOptions({ visible: !compact && showSupertrend });
     if (rsiRef.current) setLine(rsiRef.current, indicators.rsi);
+    if (stochasticKRef.current) setLine(stochasticKRef.current, indicators.stochasticRsi.k);
+    if (stochasticDRef.current) setLine(stochasticDRef.current, indicators.stochasticRsi.d);
+    if (atrRef.current) setLine(atrRef.current, indicators.atr);
+    if (volumeRef.current) volumeRef.current.setData(candles.map((candle, i) => ({
+      time: utcTime(candle.t),
+      value: candle.v,
+      color: candle.c >= candle.o ? 'rgba(52,211,153,.55)' : 'rgba(248,113,113,.55)'
+    })));
     if (macdRef.current) setLine(macdRef.current, indicators.macd.value);
     if (macdSignalRef.current) setLine(macdSignalRef.current, indicators.macd.signal);
     if (macdHistogramRef.current) macdHistogramRef.current.setData(candles.flatMap((candle, i) => {
@@ -442,7 +472,7 @@ export default function CandleChart({ candles, a, showFvg, showEma, showPlan, da
     }
     candleCount.current = candles.length;
     drawRef.current();
-  }, [a, candles, compact, daily, initialCount, rangeKey, showBollinger, showEma, showFvg, showMacd, showPlan, showRsi, showSupertrend, showVwap, showWalls, signal, walls]);
+  }, [a, candles, compact, daily, initialCount, rangeKey, showBollinger, showEma, showFvg, showMacd, showPlan, showRsi, showStochasticRsi, showAtr, showVolume, showSupertrend, showVwap, showWalls, signal, walls]);
 
   return (
     <div ref={wrap} className={`chart-wrap${compact ? ' compact-chart' : ''}`} style={height ? { height } : undefined} role="img" aria-label="Order block candlestick chart">

@@ -4,6 +4,7 @@
   "/api/assistant/route": "app/api/assistant/route.js",
   "/api/backtest/route": "app/api/backtest/route.js",
   "/api/candles/route": "app/api/candles/route.js",
+  "/api/indices/route": "app/api/indices/route.js",
   "/api/market-feed/route": "app/api/market-feed/route.js",
   "/api/options/chart/route": "app/api/options/chart/route.js",
   "/api/options/route": "app/api/options/route.js",

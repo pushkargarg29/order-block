@@ -11,7 +11,7 @@ const welcome: Message = {
   role: 'assistant',
   text: 'Search an active NSE F&O stock for its setup and daily data, or ask for top gainers, losers, or ranked setups across the F&O market.'
 };
-const suggestions = ['Top 5 gainers', 'Top 5 losers', 'Explain setup', 'Daily info', 'Key levels', 'OI & market context'];
+const suggestions = ['Analyze setup', 'Why this score?', 'Key levels & plan', 'Risks & invalidation', 'OI & market context', 'What should I watch?'];
 
 export default function StoclioAI() {
   const pathname = usePathname();
@@ -185,9 +185,14 @@ export default function StoclioAI() {
           {symbolListError && !universe && <p className="stoclio-ai-symbol-hint" role="status">Could not load active F&amp;O stocks: {symbolListError}</p>}
           <div className="stoclio-ai-messages" ref={feed} aria-live="polite">
             {messages.map((message, index) => (
-              <p key={`${index}-${message.role}`} className={`stoclio-ai-message ${message.role}`}>{message.text}</p>
+              <div key={`${index}-${message.role}`} className={`stoclio-ai-message ${message.role}`}>
+                <p>{message.text}</p>
+                {message.role === 'assistant' && (
+                  <button type="button" className="stoclio-ai-copy" onClick={() => void navigator.clipboard?.writeText(message.text)} aria-label="Copy response">Copy</button>
+                )}
+              </div>
             ))}
-            {busy && <p className="stoclio-ai-message assistant" role="status">{busyLabel}</p>}
+            {busy && <div className="stoclio-ai-message assistant" role="status"><p>{busyLabel}</p></div>}
           </div>
           <div className="stoclio-ai-suggestions">
             {suggestions.map(text => <button key={text} type="button" disabled={busy} onClick={() => void ask(text)}>{text}</button>)}
