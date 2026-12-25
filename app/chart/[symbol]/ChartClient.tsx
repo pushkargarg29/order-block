@@ -12,7 +12,6 @@ import { isMarketOpen, fmtIST } from '@/lib/time';
 import { cachedChart, prefetchChart, rememberChart } from '@/components/chartCache';
 import { ScoreBreakdown, OiPanel, HtfPanel, RegimePanel, WallsPanel, CtxChips, RegimeBar, ModelBadge } from '@/components/Context';
 import BacktestPanel from '@/components/BacktestPanel';
-import StockSearch from '@/components/StockSearch';
 import { useTimeframe } from '@/components/TimeframeProvider';
 import { planReadiness, planStatusMessage } from '@/lib/plan-status';
 import { applyLiveCandle } from '@/lib/upstox-feed';
@@ -97,18 +96,17 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
   return (
     <div className="container">
       <div className="page-head">
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div className="symbol-header">
+          <div className="symbol-title-row">
             <h1>{symbol}</h1>
-            {currentQuote && <><span className="mono" style={{ fontSize: 22 }}>{f2(currentQuote.ltp)}</span><span className={`mono ${currentQuote.changePct >= 0 ? 'bull' : 'bear'}`}>{pct(currentQuote.changePct)}</span></>}
-            {a && <span className={`pill ${biasPill}`}>{a.bias.toUpperCase()} · Score {a.score}</span>}
+            {currentQuote && <span className="symbol-ltp mono">{f2(currentQuote.ltp)} <small className={currentQuote.changePct >= 0 ? 'bull' : 'bear'}>{pct(currentQuote.changePct)}</small></span>}
+            {a && <span className={`pill symbol-bias ${biasPill}`}>{a.bias.toUpperCase()} · Score {a.score}</span>}
             {d && <ModelBadge fitted={d.model.fitted} trainedAt={d.model.trainedAt} />}
           </div>
-          {d?.ctx && <div style={{ marginTop: 8 }}><CtxChips c={d.ctx} max={8} /></div>}
-          <p className="muted" style={{ marginTop: 6 }}>{d?.name ?? 'Order-block chart'}{d?.lot ? ` · Contract lot size ${d.lot}` : ''}</p>
+          <p className="symbol-meta muted">{d?.name ?? 'Order-block chart'}{d?.lot ? ` · Lot ${d.lot}` : ''}</p>
+          {d?.ctx && <div className="symbol-context"><CtxChips c={d.ctx} max={8} /></div>}
         </div>
-        <div className="toolbar">
-          <StockSearch className="chart-stock-search" timeframe={tf} placeholder="Search NSE F&O symbol..." label="Search an active NSE F&O symbol or company" />
+        <div className="symbol-toolbar">
           <TfSwitch value={tf} onIntent={t => { if (t !== tf) prefetchChart(symbol, t).catch(() => {}); }} onChange={t => { setTf(t); router.replace(`/chart/${encodeURIComponent(symbol)}?tf=${t}`, { scroll: false }); }} />
         </div>
       </div>

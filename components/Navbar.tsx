@@ -7,26 +7,30 @@ import StockSearch from './StockSearch';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/board', label: 'Liquidity Board' },
-  { href: '/watchlist', label: 'Watchlist' },
-  { href: '/plans', label: 'Trade Plans' },
-  { href: '/options', label: 'Option Chain' },
   { href: '/chart', label: 'Order Block Charts' },
+  { href: '/plans', label: 'Trade Plans' }
+];
+
+const moreLinks = [
+  { href: '/watchlist', label: 'Watchlist' },
+  { href: '/options', label: 'Option Chain' },
   { href: '/xray', label: 'Market X-Ray' },
   { href: '/methodology', label: 'Methodology' }
 ];
+
+const allLinks = [...links, ...moreLinks];
 
 export default function Navbar() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const isActive = (h: string) => h === '/' ? path === '/' : path.startsWith(h.split('/').slice(0, 2).join('/'));
+  const closeMenu = () => setOpen(false);
   return (
     <header className="nav">
       <div className="container nav-in">
         <Link href="/" className="logo" aria-label="Stoclio home"><span className="logo-wordmark"><span className="logo-wordmark-main">Stoc</span><span className="logo-wordmark-accent">lio</span></span></Link>
-        <nav id="primary-navigation" aria-label="Primary navigation" className={`nav-links ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
-          {links.map(l => l.href === '/methodology'
-            ? <a key={l.href} href={l.href} className={isActive(l.href) ? 'active' : ''}>{l.label}</a>
-            : <Link key={l.href} href={l.href} className={isActive(l.href) ? 'active' : ''}>{l.label}</Link>)}
+        <nav id="primary-navigation" aria-label="Primary navigation" className={`nav-links ${open ? 'open' : ''}`}>
+          {allLinks.map(l => <Link key={l.href} href={l.href} onClick={closeMenu} className={isActive(l.href) ? 'active' : ''}>{l.label}</Link>)}
         </nav>
         <StockSearch className="nav-stock-search" placeholder="Search stocks..." label="Search stocks" onNavigate={() => setOpen(false)} />
         <button className="burger" aria-label="Menu" aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen(o => !o)}>

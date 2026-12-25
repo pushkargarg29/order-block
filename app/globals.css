@@ -75,6 +75,16 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .nav-stock-search .stock-search-form .btn::after{display:none}
 .nav-stock-search .stock-search-form .btn:hover:not(:disabled){transform:none;background:rgba(255,255,255,.08)}
 .chart-stock-search{width:min(380px,100%);max-width:100%;margin:0}
+.symbol-header{min-width:0}
+.symbol-title-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.symbol-title-row h1{font-size:clamp(30px,4vw,46px)!important;letter-spacing:-.045em}
+.symbol-ltp{font-size:22px;font-weight:750;letter-spacing:-.02em}
+.symbol-ltp small{margin-left:5px;font-size:13px}
+.symbol-bias{align-self:center}
+.symbol-meta{margin-top:2px;font-size:13px}
+.symbol-context{margin-top:8px}
+.symbol-toolbar{display:flex;align-items:center;justify-content:flex-end}
+.symbol-toolbar .tf-switch{margin:0}
 @media(max-width:1440px){
   .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
   .nav-links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg2);padding:12px;border-bottom:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.4);max-height:calc(100vh - 84px);overflow-y:auto;overscroll-behavior:contain}
@@ -1316,6 +1326,161 @@ input[type="checkbox"],input[type="radio"]{accent-color:#d4d4d8}
   .watchlist-metric{padding:13px}
   .watch-card{padding:14px}
   .watch-price{font-size:24px}
+}
+
+/* ==========================================================================
+   STocLIO PLATFORM REDESIGN
+   Shared visual system for the rebuilt homepage and every analytical page.
+   ========================================================================== */
+:root{
+  --shell:rgba(8,8,10,.82);
+  --surface:rgba(17,18,21,.78);
+  --surface-strong:rgba(22,23,27,.92);
+  --hairline:rgba(255,255,255,.09);
+  --hairline-strong:rgba(255,255,255,.15);
+  --accent:#e8edf7;
+  --accent-blue:#8ab4f8;
+  --radius-lg:20px;
+  --shadow-lg:0 24px 80px rgba(0,0,0,.34);
+}
+
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(900px 520px at 82% -12%,rgba(122,154,210,.09),transparent 58%),
+    radial-gradient(760px 480px at -12% 28%,rgba(255,255,255,.035),transparent 62%),
+    #050506;
+}
+.container{width:min(1240px,calc(100% - 40px));padding-inline:0}
+
+.nav{
+  background:rgba(6,6,8,.82);
+  border-bottom-color:var(--hairline);
+  box-shadow:0 14px 44px rgba(0,0,0,.38);
+}
+.nav-in{
+  width:min(1800px,calc(100% - 40px));
+  min-height:68px;
+  padding-block:10px;
+}
+.logo{font-size:22px}
+.nav-links a{
+  border:1px solid transparent;
+  color:#aaaab2;
+  font-size:13px;
+  letter-spacing:.01em;
+}
+.nav-links a:hover{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.07)}
+.nav-links a.active{background:rgba(255,255,255,.065);border-color:var(--hairline)}
+.nav-links a.active::after{right:12px;left:12px;height:1px}
+.page-head{
+  align-items:end;
+  gap:18px;
+  padding:38px 0 22px;
+  border-bottom:1px solid var(--hairline);
+  margin-bottom:18px;
+}
+.page-head h1{font-size:clamp(30px,4.2vw,44px);letter-spacing:-.045em}
+.toolbar{
+  gap:8px;
+  padding:7px;
+  border:1px solid var(--hairline);
+  border-radius:14px;
+  background:rgba(255,255,255,.025);
+}
+
+.card,.glass{
+  background:linear-gradient(155deg,rgba(22,23,27,.88),rgba(12,13,15,.88));
+  border-color:var(--hairline);
+  box-shadow:0 18px 55px rgba(0,0,0,.18);
+}
+.glass{
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+.card{border-radius:var(--radius-lg)}
+.card:hover{border-color:rgba(255,255,255,.13)}
+
+.btn{
+  min-height:44px;
+  border-radius:11px;
+  border-color:var(--hairline-strong);
+  background:rgba(255,255,255,.035);
+}
+.btn-primary{
+  color:#09090a;
+  background:linear-gradient(135deg,#fff,#cfd5df);
+  box-shadow:0 12px 34px rgba(255,255,255,.11);
+}
+.pill{border-radius:999px}
+.seg,.tf-switch{
+  border:1px solid var(--hairline);
+  background:rgba(255,255,255,.025);
+  border-radius:11px;
+  padding:3px;
+}
+.seg button,.tf-switch button{border-radius:8px}
+.seg button.on,.tf-switch button.on{background:rgba(255,255,255,.11);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+
+.tbl-wrap,.plans-table{overflow:auto;border-radius:16px}
+.tbl th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#17181c;
+  border-bottom:1px solid var(--hairline-strong);
+}
+.tbl td{border-bottom-color:rgba(255,255,255,.065)}
+
+.footer{
+  background:linear-gradient(180deg,rgba(15,15,17,.72),#050506);
+  border-top-color:var(--hairline);
+}
+
+.hero-wrap{
+  border-bottom:1px solid var(--hairline);
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.018),transparent 55%),
+    radial-gradient(720px 450px at 72% 38%,rgba(92,119,175,.10),transparent 68%);
+}
+.hero-card,.market-globe-card,.prose{
+  border:1px solid var(--hairline);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg);
+}
+.hero-card{background:rgba(15,16,19,.84)}
+.hero-title{letter-spacing:-.055em}
+.lead{max-width:620px}
+
+.notice{
+  border:1px solid var(--hairline);
+  background:rgba(255,255,255,.035);
+  border-radius:14px;
+}
+
+@media(max-width:1440px){
+  .nav-in{width:calc(100% - 32px)}
+  .container{width:min(1240px,calc(100% - 32px))}
+}
+@media(max-width:1440px){
+}
+@media(max-width:1120px){
+  .page-head>.toolbar{justify-content:flex-start}
+  .nav-in{width:calc(100% - 24px)}
+  .container{width:calc(100% - 24px)}
+}
+@media(max-width:640px){
+  .container{width:calc(100% - 20px)}
+  .nav-in{width:calc(100% - 20px)}
+  .page-head{align-items:stretch;padding:26px 0 16px}
+  .page-head>.toolbar{width:100%;justify-content:flex-start}
+  .symbol-toolbar{justify-content:flex-start;width:100%}
+  .symbol-toolbar .tf-switch{width:100%}
+  .symbol-title-row{gap:8px}
+  .symbol-ltp{font-size:18px}
+  .symbol-meta{font-size:12px}
+  .toolbar{padding:5px}
+  .card{border-radius:16px}
 }
 
 /* In-house Stoclio AI assistant */
