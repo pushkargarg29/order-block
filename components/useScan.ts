@@ -155,7 +155,9 @@ export function useLiveQuotes(symbols: string[]) {
       } catch { /* ignore */ }
     };
     tick();
-    const id = setInterval(() => { if (isMarketOpen() && feedStatus !== 'connected') tick(); }, 15000);
+    const id = setInterval(() => {
+      if (isMarketOpen() && feedStatus !== 'connected') void tick();
+    }, 1000);
     return () => { stop = true; clearInterval(id); unsubscribe(); };
   }, [key, feedStatus]);
   return q;

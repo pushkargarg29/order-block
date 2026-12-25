@@ -1485,8 +1485,10 @@ body{
 
 /* In-house Stoclio AI assistant */
 .stoclio-ai-root{position:fixed;right:24px;bottom:24px;z-index:120}
-.market-ticker{position:fixed;right:0;bottom:0;left:0;z-index:110;height:38px;overflow:hidden;border-top:1px solid rgba(255,255,255,.13);background:rgba(7,7,9,.96);box-shadow:0 -10px 32px rgba(0,0,0,.38);backdrop-filter:blur(18px)}
-.market-ticker-track{display:flex;width:max-content;min-width:100%;height:100%;align-items:center;white-space:nowrap}
+.market-ticker{position:fixed;right:0;bottom:0;left:0;z-index:110;width:100%;height:38px;overflow:hidden;border-top:1px solid rgba(255,255,255,.13);background:rgba(7,7,9,.96);box-shadow:0 -10px 32px rgba(0,0,0,.38);backdrop-filter:blur(18px)}
+.market-ticker-track{display:flex;width:max-content;height:100%;align-items:center;white-space:nowrap;will-change:transform}
+.market-ticker-sequence{display:flex;height:100%;align-items:center;flex:0 0 auto}
+.market-ticker-sequence-copy{padding-left:24px}
 .market-ticker-group{display:flex;height:100%;align-items:center}
 .market-ticker-indices{background:rgba(255,255,255,.025)}
 .ticker-item{display:flex;height:100%;align-items:center;gap:8px;padding:0 15px;border-right:1px solid var(--hairline)}
@@ -1505,17 +1507,22 @@ body{
 .ticker-no-movers{padding:0 12px;color:var(--dim);font-size:10px}
 body{padding-bottom:38px}
 .stoclio-ai-root{bottom:62px}
-@keyframes ticker-run{from{transform:translateX(0)}to{transform:translateX(-18%)}}
-@media(min-width:761px){
-  .market-ticker-track{animation:ticker-run 38s ease-in-out infinite alternate}
-  .market-ticker-track:hover{animation-play-state:paused}
-}
+@keyframes ticker-run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.market-ticker-track{animation:ticker-run 55s linear infinite}
+.market-ticker-track:hover{animation-play-state:paused}
 @media(max-width:760px){
-  .market-ticker-track{overflow-x:auto;width:100%}
+  .market-ticker{height:34px}
+  body{padding-bottom:34px}
+  .stoclio-ai-root{bottom:48px}
+  .market-ticker-track{animation-duration:42s}
   .ticker-item{padding:0 10px}
   .market-ticker-label{display:none}
   .stoclio-ai-root{right:14px;bottom:52px}
 }
+@media(min-width:761px) and (max-width:1024px){.market-ticker{height:36px}body{padding-bottom:36px}.stoclio-ai-root{bottom:58px}}
+@media(min-width:1025px){.market-ticker{height:38px}body{padding-bottom:38px}.stoclio-ai-root{bottom:62px}}
+@media(min-width:1920px){.market-ticker{height:44px}body{padding-bottom:44px}.stoclio-ai-root{bottom:68px}.ticker-item{padding-inline:20px}.ticker-item b{font-size:11px}.ticker-item strong{font-size:14px}.ticker-mover{padding-inline:14px}}
+@supports(padding:max(0px)){.market-ticker{padding-bottom:env(safe-area-inset-bottom)}}
 .stoclio-ai-launcher{display:flex;align-items:center;gap:9px;min-height:54px;padding:0 18px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:linear-gradient(145deg,#f4f4f5,#b9b9be);color:#111113;font-size:14px;font-weight:800;box-shadow:0 12px 36px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s}
 .stoclio-ai-launcher>span:first-child{font-size:19px}
 .stoclio-ai-launcher.open{width:54px;justify-content:center;padding:0;font-size:24px}

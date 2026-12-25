@@ -73,7 +73,7 @@ export default function MarketFeedProvider({ children }: { children: React.React
             }
             if (pending.size && !flushTimer) flushTimer = setTimeout(flush, 100);
           } catch (error) {
-            console.error('[stoclio] could not decode the Upstox live feed', error);
+            console.error('[stoclio] could not decode the live feed', error);
           }
         };
         socket.onclose = () => {
@@ -85,7 +85,7 @@ export default function MarketFeedProvider({ children }: { children: React.React
         socket.onerror = () => socket?.close();
       } catch (error) {
         if (!disposed) {
-          console.error('[stoclio] Upstox market feed connection failed', error);
+          console.error('[stoclio] market feed connection failed', error);
           setMarketFeedStatus('reconnecting');
         }
         connecting = false;

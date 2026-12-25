@@ -1,6 +1,6 @@
 # Stoclio — Institutional Order Block & Liquidity Platform (NSE F&O)
 
-Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login. Live data from Upstox.
+Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login. Live market data from the configured provider.
 
 ## What's inside
 - **Liquidity Board** (`/board`) — every active F&O stock scanned; top-20 bullish / bearish ranked by score × proximity. Index/VIX regime bar, OI and HTF chips, ban list excluded from ranked lists.
@@ -21,12 +21,12 @@ Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login
 | 2 | Futures OI build-up (vs previous-session OI) | `lib/context.ts` → `classifyOi` |
 | 3 | Higher-timeframe agreement + OB confluence | `lib/context.ts` → `htfSummary`, model feature `htfAlign` |
 | 4 | NIFTY / BANK NIFTY regime (correlation-matched), India VIX, F&O ban, results dates | `lib/context.ts`, `lib/nse.ts` |
-| 5 | Option-chain OI walls, PCR, max pain, ATM IV | `lib/upstox.ts` → `getOptionWalls` |
+| 5 | Option-chain OI walls, PCR, max pain, ATM IV | market-data provider client → `getOptionWalls` |
 
 ## Run locally
 ```bash
 npm install
-cp .env.example .env.local     # set your Upstox token
+cp .env.example .env.local     # set your market-data provider token
 npm run dev
 ```
 
@@ -47,7 +47,7 @@ Review the out-of-sample metrics, then commit the JSON and redeploy; the site ba
 3. Deploy. Confirm your Vercel plan supports the `/api/scan` `maxDuration = 300` setting and configure an authenticated post-deploy warm-up.
 
 ## Rate limits & refresh (important)
-Upstox allows **500 requests/min and 2,000 per 30 min per API**. Each Stoclio server instance applies a conservative 1,500-request/30-minute client budget per API bucket, in addition to:
+The configured provider allows **500 requests/min and 2,000 per 30 min per API**. Each Stoclio server instance applies a conservative 1,500-request/30-minute client budget per API bucket, in addition to:
 - sharing daily and intraday candle history, quotes, and derivatives data through Next.js Data Cache across server instances,
 - refreshing chart snapshots no more than once per minute intraday (daily charts about every five minutes), while live WebSocket prices patch the forming bar,
 - refreshing full-universe intraday scans about every three minutes and daily scans about every five minutes, while live WebSocket prices continue to update,
@@ -55,13 +55,13 @@ Upstox allows **500 requests/min and 2,000 per 30 min per API**. Each Stoclio se
 - one shared 4-second quote cache for all visitors,
 - OI for the top 60 and option chains for the top 25 candidates per scan (10-minute cache).
 
-The **first cold scan** downloads and analyzes history across the full F&O universe, so it can exceed ten seconds. Cached snapshots remain available while refreshes run, and an Upstox `Retry-After` cooldown is honored rather than retrying into the provider limit or presenting incomplete coverage as a successful scan. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required. An active provider cooldown cannot be cleared client-side.
+The **first cold scan** downloads and analyzes history across the full F&O universe, so it can exceed ten seconds. Cached snapshots remain available while refreshes run, and a provider `Retry-After` cooldown is honored rather than retrying into the provider limit or presenting incomplete coverage as a successful scan. Upstream quota and visitor API limits are held in process memory, so they require no Redis service. On serverless deployments these limits are per running instance and reset when an instance restarts; use Vercel Firewall or another platform-level control if globally shared enforcement is required. An active provider cooldown cannot be cleared client-side.
 
 ## Limitations
-- Module adjustments (OI, regime, walls, results) are documented heuristics, not fitted — Upstox does not provide historical OI / option chains for a fair backtest.
+- Module adjustments (OI, regime, walls, results) are documented heuristics, not fitted — the provider does not provide all historical OI / option chains required for a fair backtest.
 - The offline backtest uses today's F&O list (survivorship bias).
 - The results calendar comes from NSE's website and may be blocked from cloud IPs; the UI then shows "calendar unavailable".
-- Live prices use the Upstox WebSocket during market hours, with polling as a fallback; WebSocket availability depends on the provider connection.
+- Live prices use the provider WebSocket during market hours, with polling as a fallback; WebSocket availability depends on the provider connection.
 - The displayed market-session state uses NSE weekday trading hours and does not include an exchange holiday calendar. Closed-session option prices use the provider-reported close; provider snapshots may be delayed or incomplete.
 
 ## Security

@@ -181,11 +181,13 @@ async function fetchQuotes(keys: string[]): Promise<Map<string, Quote>> {
     const data = raw?.data ?? {};
     const receivedAt = Date.now();
     for (const k of Object.keys(data)) {
-      const q = data[k]; const key: string = q.instrument_token ?? k;
+      const q = data[k]; const token: string = typeof q.instrument_token === 'string' ? q.instrument_token : k;
       const ltp = Number(q.last_price), change = Number(q.net_change ?? 0), prev = ltp - change;
       if (!Number.isFinite(ltp) || ltp <= 0 || !Number.isFinite(change) || !Number.isFinite(prev) || prev <= 0) continue;
-      out.set(key, { key, ltp, change, changePct: (change / prev) * 100, open: nonNegative(q.ohlc?.open), high: nonNegative(q.ohlc?.high),
-        low: nonNegative(q.ohlc?.low), prevClose: prev, volume: nonNegative(q.volume), oi: nonNegative(q.oi), receivedAt });
+      const quote: Quote = { key: k, ltp, change, changePct: (change / prev) * 100, open: nonNegative(q.ohlc?.open), high: nonNegative(q.ohlc?.high),
+        low: nonNegative(q.ohlc?.low), prevClose: prev, volume: nonNegative(q.volume), oi: nonNegative(q.oi), receivedAt };
+      out.set(k, quote);
+      if (token !== k) out.set(token, { ...quote, key: token });
     }
   }
   return out;
@@ -194,7 +196,7 @@ async function fetchQuotes(keys: string[]): Promise<Map<string, Quote>> {
 /** Quotes with a short shared cache: many browsers polling = one upstream request. */
 export async function getQuotes(keys: string[], ttl = 4000): Promise<Map<string, Quote>> {
   const sorted = Array.from(new Set(keys)).sort();
-  const id = `quotes:${createHash('sha256').update(sorted.join(',')).digest('hex')}`;
+  const id = `quotes:${ttl}:${createHash('sha256').update(sorted.join(',')).digest('hex')}`;
   return memo(id, ttl, async () => {
     const rows = await sharedData(id, Math.max(1, Math.ceil(ttl / 1000)), async () => Array.from((await fetchQuotes(sorted)).values()));
     return new Map(rows.map(quote => [quote.key, quote]));

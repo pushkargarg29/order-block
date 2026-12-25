@@ -1,5 +1,5 @@
 var R=require("../../../chunks/ssr/[turbopack]_runtime.js")("server/app/chart/[symbol]/page.js")
-R.c("server/chunks/ssr/[root-of-the-server]__1s_i915qprntf._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0b9t_pcl7thfh._.js")
 R.c("server/chunks/ssr/_1dmo1euzgraxb._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_1fzzpf9fbq9n7.js")
 R.c("server/chunks/ssr/node_modules_next_dist_compiled_@opentelemetry_api_index_1oy1nwhip-98t.js")

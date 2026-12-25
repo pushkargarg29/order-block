@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { cachedJson, errorResponse, guard, json, SYMBOL_RE } from '@/lib/guard';
 import { getFnoUniverse } from '@/lib/instruments';
 import { getQuotes } from '@/lib/upstox';
+import { isMarketOpen } from '@/lib/time';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,8 @@ export async function GET(req: NextRequest) {
   try {
     const uni = await getFnoUniverse();
     // one shared, 4-second-cached request for the whole universe, regardless of how many visitors poll
-    const q = await getQuotes(uni.map(u => u.key));
+    const marketOpen = isMarketOpen();
+    const q = await getQuotes(uni.map(u => u.key), marketOpen ? 1000 : 300000);
     const bySym = new Map(uni.map(u => [u.symbol, u.key]));
     const out: Record<string, { ltp: number; changePct: number }> = {};
     for (const s of syms) { const k = bySym.get(s); const v = k ? q.get(k) : undefined; if (v) out[s] = { ltp: v.ltp, changePct: v.changePct }; }
