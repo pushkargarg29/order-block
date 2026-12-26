@@ -1,10 +1,10 @@
-# Stoclio — Institutional Order Block & Liquidity Platform (NSE F&O)
+# Stoclio — NSE F&O Market Structure and Liquidity Analytics
 
 Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login. Live market data from the configured provider.
 
 ## What's inside
 - **Liquidity Board** (`/board`) — every active F&O stock scanned; top-20 bullish / bearish ranked by score × proximity. Index/VIX regime bar, OI and HTF chips, ban list excluded from ranked lists.
-- **Watchlist** (`/watchlist`) — save up to 30 active F&O symbols in the browser; see live prices, selected-timeframe rank and bias, order-block distance, trade levels and OI / HTF context together.
+- **Watchlist** (`/watchlist`) — save up to 30 active F&O symbols in the browser; see timestamped/available prices, selected-timeframe rank and bias, order-block distance, trade levels and OI / HTF context together.
 - **Stoclio AI** — an in-house, data-grounded assistant for explaining a stock's setup, score, levels and data freshness; no external AI service.
 - **Order Block Charts** (`/chart`) — search for an active F&O stock, then view order blocks, FVGs, liquidity pools, sweeps, BOS/CHoCH, EMA 20/50, trade plan, **option OI walls & max pain**, score breakdown, OI / HTF / regime / option-chain panels and a **per-stock backtest**. Interactive 2D charts use TradingView Lightweight Charts; the chart displays its required attribution.
 - **Option Chain** (`/options`) — search active NSE F&O stocks, view every available expiry and strike, compare call/put prices, OI, OI change and IV, and load a separate premium chart for any contract. Chain snapshots refresh about every 10 seconds during weekday market hours and every 60 seconds outside them; contract charts load on demand.
@@ -14,7 +14,7 @@ Next.js 16 full-stack app. Requires Node.js 20.9 or later. No database, no login
 - **Six timeframes** — 5m, 15m, 30m, 1h, 4h and 1d across scans, charts, plans, X-Ray and backtests.
 - **Long-range daily data** — daily charts and per-stock backtests use up to 10 years of history; universe scans stay on a shorter cached window, and intraday history remains provider-limited.
 
-## The five institutional modules
+## The five analytical modules
 | # | Module | Where |
 |---|---|---|
 | 1 | Walk-forward backtest + fitted logistic score (P[+1R before stop]) | `lib/backtest.ts`, `lib/fit.ts`, `lib/model.ts`, `scripts/backtest.ts` |
@@ -43,7 +43,7 @@ Review the out-of-sample metrics, then commit the JSON and redeploy; the site ba
 
 ## Deploy on Vercel
 1. Push to GitHub → import in Vercel.
-2. Settings → Environment Variables → `UPSTOX_ACCESS_TOKEN` and `CRON_SECRET` (at least 32 characters). The methodology page is public and requires no PIN.
+2. Settings → Environment Variables → `MARKET_DATA_ACCESS_TOKEN` and `CRON_SECRET` (at least 32 characters). The methodology page is public and requires no PIN.
 3. Deploy. Confirm your Vercel plan supports the `/api/scan` `maxDuration = 300` setting and configure an authenticated post-deploy warm-up.
 
 ## Rate limits & refresh (important)
@@ -83,4 +83,4 @@ Per-request nonce CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 
 - A five-second target applies to the application shell and warm cached responses. It cannot be guaranteed for a cold full-universe scan, a provider outage, or user-triggered backtests without changing the product’s data/compute architecture.
 
 ## Local environment
-Copy `.env.example` to `.env.local` and set `UPSTOX_ACCESS_TOKEN`. Generate a unique, long random `CRON_SECRET` for deployments; never commit either value.
+Copy `.env.example` to `.env.local` and set `MARKET_DATA_ACCESS_TOKEN`. Generate a unique, long random `CRON_SECRET` for deployments; never commit either value.

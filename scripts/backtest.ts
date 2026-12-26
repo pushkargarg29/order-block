@@ -2,7 +2,7 @@
  * Offline walk-forward backtest + model fitting.
  *   npm run backtest -- --tf 15m            (default 15m)
  *   npm run backtest -- --tf all --limit 120 --days 365
- * Reads UPSTOX_ACCESS_TOKEN from .env.local. Writes lib/model-weights.json and reports/backtest-<tf>.md.
+ * Reads MARKET_DATA_ACCESS_TOKEN from .env.local. Writes lib/model-weights.json and reports/backtest-<tf>.md.
  * Redeploy afterwards so the live site uses the fitted model; review out-of-sample metrics first.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
@@ -29,7 +29,7 @@ for (const f of ['.env.local', '.env']) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
-if (!process.env.UPSTOX_ACCESS_TOKEN) { console.error('UPSTOX_ACCESS_TOKEN missing (.env.local)'); process.exit(1); }
+if (!(process.env.MARKET_DATA_ACCESS_TOKEN ?? process.env.UPSTOX_ACCESS_TOKEN)) { console.error('Market-data access token missing (.env.local)'); process.exit(1); }
 
 const limit = +arg('limit', '1000'), costPct = +arg('cost', '0.0006');
 

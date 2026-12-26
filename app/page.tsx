@@ -41,7 +41,7 @@ const faq = [
   ['What does the score mean?', 'The score ranks setups using the model output, market context and distance to the order block. Prior weights are used until a model is fitted, and neither prior nor fitted outputs guarantee calibrated probabilities or future performance.'],
   ['Which timeframes are supported?', '5-minute, 15-minute, 30-minute, 1-hour, 4-hour and daily. Each timeframe is evaluated against higher timeframes before setups are ranked.'],
   ['Do I need an account?', 'No. Stoclio is free to use and does not require an account or login. It does not use tracking cookies.'],
-  ['Does Stoclio provide investment advice?', 'No. Stoclio is an analytics platform, not a SEBI-registered investment adviser. Its levels and scores are algorithmic and may be inaccurate. Trading derivatives involves a substantial risk of loss.']
+  ['Does Stoclio provide investment advice?', 'No. Stoclio is an analytics platform, not a SEBI-registered investment adviser. Its levels and scores are algorithmic and may be delayed, incomplete or unverified. Trading derivatives involves a substantial risk of loss.']
 ];
 
 export default async function Home() {
@@ -97,8 +97,8 @@ export default async function Home() {
 
       <ScrollReveal className="container section">
         <span className="pill center-pill"><span className="live-dot" /> NSE market globe · live scan</span>
-        <h2>One live globe. <span className="grad">The whole market.</span></h2>
-        <p className="sub">Each point represents an active NSE F&amp;O stock. Latitude tracks directional score, color shows bias, and point size reflects setup strength. Rotate, filter by direction and timeframe, or open a chart.</p>
+        <h2>One market globe. <span className="grad">The available scan.</span></h2>
+        <p className="sub">Each point represents a stock included in the available NSE F&amp;O scan. Latitude tracks directional score, color shows bias, and point size reflects setup strength. Rotate, filter by direction and timeframe, or open a chart; missing or stale data is not represented as confirmation.</p>
         <div className="card glass market-globe-card"><MarketGlobe /></div>
       </ScrollReveal>
 
@@ -154,16 +154,12 @@ export default async function Home() {
       </ScrollReveal>
 
       <ScrollReveal className="container section">
-        <div className="vs">
-          <div className="card" style={{ padding: 'var(--card-padding)' }}>
-            <h3 className="vs-title dim">Without Stoclio</h3>
-            {['Entries placed into institutional supply', 'No view of resting liquidity', 'Capital tied up in range-bound stocks'].map(t => <div key={t} className="xrow muted"><span className="x">✕</span>{t}</div>)}
-          </div>
-          <div className="vs-badge">Comparison</div>
-          <div className="card with" style={{ padding: 'var(--card-padding)' }}>
-            <h3 className="vs-title">With <span className="grad">Stoclio</span></h3>
-            {['Entries aligned with institutional order blocks', 'Liquidity levels mapped on every chart', 'Only high-conviction setups, ranked'].map(t => <div key={t} className="xrow"><span className="v">✓</span>{t}</div>)}
-          </div>
+        <h2>Stoclio <span className="grad">capabilities</span></h2>
+        <p className="sub">Review available platform workflows without implying that Stoclio prevents losses or guarantees outcomes.</p>
+        <div className="homepage-capabilities">
+          {['Market structure and liquidity in one review', 'Supported charts and analytical plans', 'Ranked scans with visible limitations', 'Methodology and data-status explanations'].map(text =>
+            <div className="card" key={text}><span className="v">✓</span><p>{text}</p></div>
+          )}
         </div>
       </ScrollReveal>
 

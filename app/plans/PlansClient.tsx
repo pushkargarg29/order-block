@@ -170,7 +170,7 @@ export default function PlansClient({ initial = null }: { initial?: ScanResult |
         </div>
         <p className="dim" style={{ fontSize: 13, marginTop: 12 }}>
           {totals.noPlan > 0 && `${totals.noPlan} stocks currently have no plan because conditions are range-bound, no active order block is available, or the stop-loss distance is too wide. `}
-          Plans are algorithmic and are not recommendations. No method is guaranteed to be accurate; size each trade so a stop-loss does not exceed your risk tolerance.
+          Plans are algorithmic and are not recommendations. No method is guaranteed to be correct or profitable; size each trade so a stop-loss does not exceed your risk tolerance.
           Historical TP1, TP2 and TP3 attainment rates are available in each chart&apos;s backtest panel.
         </p>
       </div>

@@ -29,7 +29,7 @@ export type TradePlan = {
   validity: string; exitRules: string[];
 } | null;
 
-/** ---------- Context (5 institutional modules) ---------- */
+/** ---------- Context (5 analytical modules) ---------- */
 export type OiBuildup = 'Long build-up' | 'Short build-up' | 'Short covering' | 'Long unwinding' | 'Neutral';
 export type OiInfo = { futKey: string; oi: number; prevOi: number; oiChgPct: number; priceChgPct: number; buildup: OiBuildup; signal: -1 | -0.5 | 0 | 0.5 | 1 };
 export type HtfInfo = { tf: Timeframe | '1w'; trend: number; label: Bias }[];

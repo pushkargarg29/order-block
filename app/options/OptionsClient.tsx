@@ -256,7 +256,7 @@ export default function OptionsClient({ initialSymbol = 'RELIANCE' }: { initialS
         <div className="options-status-row">
           <LiveBadge at={active.at} sampleLabel={active.marketOpen ? 'Chain snapshot' : 'Last option data'} />
           <span className="dim">Snapshot {fmtIST(active.at, true)} IST</span>
-          <span className="dim">{active.marketOpen ? 'Live-session prices; refreshed about every 10 seconds.' : 'Market closed; showing the provider-reported last close.'}</span>
+          <span className="dim">{active.marketOpen ? 'Timestamped provider-session prices; refreshed on the available cadence.' : 'Market closed; showing the provider-reported last close.'}</span>
         </div>
 
         <div className="grid4 options-summary">

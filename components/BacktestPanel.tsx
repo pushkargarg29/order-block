@@ -61,7 +61,7 @@ export default function BacktestPanel({ symbol, tf, strategy, onStrategyChange }
         {strategy === 'order-block'
           ? 'Walk-forward order-block retests with invalidated blocks skipped, a far-edge stop and a 50% / 30% / 20% exit ladder at 1R / 2R / 3R. Intraday trades square off at 15:15; daily trades close after 10 sessions if TP1 is not reached.'
           : `${STRATEGY_LABELS[strategy]} signals enter at the next candle open, use a 1.5 ATR stop and 2R target, and time-exit after 30 bars. Intraday trades are closed by session end. A stop is assumed first if stop and target occur in one candle.`}
-        {' '}Estimated costs are 0.06% per side. These are transparent rule-based simulations, not calibrated predictions or institutional/proprietary systems.
+        {' '}Estimated costs are 0.06% per side. These are transparent rule-based simulations, not calibrated predictions or proprietary systems.
       </p>
       {!available && <div className="notice">This strategy is not supported on {tf.toUpperCase()}. Opening-range breakout uses 5m or 15m candles; bar-based session VWAP pullback is limited to 5m, 15m and 30m.</div>}
       {err && <div className="notice err">⚠ {err}</div>}

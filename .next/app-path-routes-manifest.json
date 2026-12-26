@@ -8,6 +8,7 @@
   "/api/market-feed/route": "/api/market-feed",
   "/api/options/chart/route": "/api/options/chart",
   "/api/options/route": "/api/options",
+  "/api/platform-health/route": "/api/platform-health",
   "/api/quotes/route": "/api/quotes",
   "/api/scan/route": "/api/scan",
   "/api/top/route": "/api/top",

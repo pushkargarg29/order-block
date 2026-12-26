@@ -11,8 +11,8 @@ export const maxDuration = 300;
 /** Scheduled warm-up (vercel.json crons): pre-computes every scan so the first visitor gets data instantly. */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (!secret && process.env.NODE_ENV === 'production') return json({ error: 'Cron authentication is not configured' }, 503);
-  if (secret && !verifyBearerSecret(req.headers.get('authorization'), secret)) return json({ error: 'Forbidden' }, 403);
+  if (!secret) return json({ error: 'Cron authentication is not configured' }, 503);
+  if (!verifyBearerSecret(req.headers.get('authorization'), secret)) return json({ error: 'Forbidden' }, 403);
   const blocked = await guard(req, 6, 'warm'); if (blocked) return blocked;
   const job = (async () => {
     const failures: unknown[] = [];

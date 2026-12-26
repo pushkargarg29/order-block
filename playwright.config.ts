@@ -18,6 +18,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { ...process.env, UPSTOX_ACCESS_TOKEN: '' }
+    env: { ...process.env, MARKET_DATA_ACCESS_TOKEN: '', UPSTOX_ACCESS_TOKEN: '' }
   }
 });

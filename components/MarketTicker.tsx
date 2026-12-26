@@ -5,7 +5,7 @@ import type { ScanResult } from '@/lib/types';
 import { useLiveQuotes, useScan } from './useScan';
 import { useTimeframe } from './TimeframeProvider';
 
-type IndexQuote = { ltp: number | null; changePct: number | null };
+type IndexQuote = { ltp: number | null; changePct: number | null; providerTimestamp?: number | null; receivedAt?: number | null };
 type IndexPayload = {
   nifty: IndexQuote;
   bank: IndexQuote;
@@ -14,19 +14,29 @@ type IndexPayload = {
   silver: IndexQuote;
   crude: IndexQuote;
   marketStatus?: 'open' | 'closed';
+  at?: number;
 };
 
-const unavailable: IndexQuote = { ltp: null, changePct: null };
+const unavailable: IndexQuote = { ltp: null, changePct: null, providerTimestamp: null, receivedAt: null };
 
 function formatIndex(name: string, quote: IndexQuote) {
   const value = quote.ltp == null ? '—' : quote.ltp.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   const change = quote.changePct == null ? null : `${quote.changePct >= 0 ? '+' : ''}${quote.changePct.toFixed(2)}%`;
-  return { name, value, change, positive: (quote.changePct ?? 0) >= 0 };
+  const timestamp = quote.providerTimestamp ?? quote.receivedAt ?? null;
+  const ageMs = timestamp == null ? null : Math.max(0, Date.now() - timestamp);
+  const freshness = timestamp == null ? 'No timestamp' : ageMs != null && ageMs > 120000 ? 'Delayed/stale' : quote.providerTimestamp ? 'Timestamped' : 'Provider sample';
+  return { name, value, change, positive: (quote.changePct ?? 0) >= 0, quote, freshness };
 }
 
 export default function MarketTicker() {
   const [tf] = useTimeframe();
   const { data } = useScan(tf);
+  const [snapshotAt, setSnapshotAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [indices, setIndices] = useState<IndexPayload>({
     nifty: unavailable,
     bank: unavailable,
@@ -54,6 +64,7 @@ export default function MarketTicker() {
           crude: payload.crude ?? unavailable,
           marketStatus: payload.marketStatus ?? 'closed'
         });
+        setSnapshotAt(typeof payload.at === 'number' ? payload.at : null);
       } catch {
         // Keep the last successful close/live snapshot visible.
       } finally {
@@ -88,9 +99,13 @@ export default function MarketTicker() {
     ...movers.gainers.map(row => `▲ ${row.symbol} ${(row.liveChangePct ?? 0) >= 0 ? '+' : ''}${(row.liveChangePct ?? 0).toFixed(2)}%`),
     ...movers.losers.map(row => `▼ ${row.symbol} ${(row.liveChangePct ?? 0) >= 0 ? '+' : ''}${(row.liveChangePct ?? 0).toFixed(2)}%`)
   ];
+  const snapshotAge = snapshotAt == null ? null : Math.max(0, now - snapshotAt);
+  const snapshotAgeLabel = snapshotAge == null ? 'Snapshot timestamp unavailable'
+    : snapshotAge < 60000 ? `Refreshed ${Math.floor(snapshotAge / 1000)}s ago`
+      : `Refreshed ${Math.floor(snapshotAge / 60000)}m ago`;
 
   return (
-    <aside className="market-ticker" aria-label="Live market ticker">
+    <aside className="market-ticker" aria-label="Market ticker">
       <div className="market-ticker-track">
         <div className="market-ticker-sequence">
         <div className="market-ticker-group market-ticker-indices">
@@ -101,12 +116,15 @@ export default function MarketTicker() {
               {item.change != null
                 ? <em className={item.positive ? 'bull' : 'bear'}>{item.change}</em>
                 : <em className="ticker-unavailable">Unavailable</em>}
+              <small className="ticker-freshness" title={`Provider/exchange-reported timestamp: ${item.quote.providerTimestamp ? new Date(item.quote.providerTimestamp).toISOString() : 'not provided'} · received: ${item.quote.receivedAt ? new Date(item.quote.receivedAt).toISOString() : 'not provided'} · Not independently exchange-verified`}>
+                {item.freshness}
+              </small>
             </span>
           ))}
         </div>
         <div className="market-ticker-label">
           <span className="ticker-pulse" />
-          {indices.marketStatus === 'open' ? 'MARKET LIVE' : 'MARKET CLOSED'}
+          {indices.marketStatus === 'open' ? 'MARKET AVAILABLE' : 'MARKET CLOSED'} · {snapshotAgeLabel}
         </div>
         <div className="market-ticker-group market-ticker-movers" aria-label="Top three F&O gainers and losers">
           <span className="ticker-side-label gainers">TOP GAINERS</span>
@@ -132,7 +150,7 @@ export default function MarketTicker() {
               </span>
             ))}
           </div>
-          <div className="market-ticker-label"><span className="ticker-pulse" />{indices.marketStatus === 'open' ? 'MARKET LIVE' : 'MARKET CLOSED'}</div>
+          <div className="market-ticker-label"><span className="ticker-pulse" />{indices.marketStatus === 'open' ? 'MARKET AVAILABLE' : 'MARKET CLOSED'} · {snapshotAgeLabel}</div>
           <div className="market-ticker-group market-ticker-movers">
             <span className="ticker-side-label gainers">TOP GAINERS</span>
             {movers.gainers.map(row => <span className="ticker-mover" key={`copy-gain-${row.symbol}`}><b>{row.symbol}</b><em className="bull">+{(row.liveChangePct ?? 0).toFixed(2)}%</em></span>)}

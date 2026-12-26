@@ -111,7 +111,7 @@ export default function WatchlistClient() {
         <div>
           <span className="watchlist-kicker">YOUR MARKET DESK</span>
           <h1><span className="grad">Watchlist</span></h1>
-          <p className="muted">Live prices and timeframe-specific setups for the NSE F&amp;O stocks you follow. Saved only in this browser.</p>
+          <p className="muted">Timestamped/available prices and timeframe-specific setups for the NSE F&amp;O stocks you follow. Saved only in this browser.</p>
         </div>
         <div className="toolbar">
           <span className={`watchlist-feed-status ${feedStatus === 'connected' ? 'live' : ''}`}>

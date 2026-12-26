@@ -14,7 +14,7 @@ import { getSiteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: { default: 'Stoclio — Institutional Order Block & Liquidity for NSE F&O', template: '%s · Stoclio' },
+  title: { default: 'Stoclio — NSE F&O Market Structure and Liquidity Analytics', template: '%s · Stoclio' },
   description: 'Professional NSE market-structure analysis covering order blocks, liquidity, open interest and directional setups across active F&O stocks.',
   robots: { index: true, follow: true },
   referrer: 'strict-origin-when-cross-origin'

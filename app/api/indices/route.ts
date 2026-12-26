@@ -4,6 +4,7 @@ import { getQuotes } from '@/lib/upstox';
 import { gunzipSync } from 'zlib';
 import { memo } from '@/lib/cache';
 import { isMarketOpen } from '@/lib/time';
+import { yahooQuotes } from '@/lib/yahoo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -55,26 +56,45 @@ async function indexKeys() {
 }
 
 function quoteFor(quotes: Map<string, any>, key: string | undefined) {
-  if (!key) return { ltp: null, changePct: null };
+  if (!key) return { ltp: null, changePct: null, providerTimestamp: null, receivedAt: null };
   const quote = quotes.get(key) ?? Array.from(quotes.values()).find(value => value.key === key);
-  return quote ? { ltp: quote.ltp, changePct: quote.changePct } : { ltp: null, changePct: null };
+  return quote
+    ? { ltp: quote.ltp, changePct: quote.changePct, providerTimestamp: quote.providerTimestamp ?? null, receivedAt: quote.receivedAt ?? null }
+    : { ltp: null, changePct: null, providerTimestamp: null, receivedAt: null };
 }
 
 export async function GET(req: NextRequest) {
   const blocked = await guard(req, 30, 'indices');
   if (blocked) return blocked;
   try {
-    const keys = await memo('stoclio:index-keys', 6 * 3600000, indexKeys);
-    const requested = [keys.nifty, keys.bank, keys.sensex, keys.gold, keys.silver, keys.crude].filter((key): key is string => !!key);
     const marketOpen = isMarketOpen();
-    const quotes = requested.length ? await getQuotes(requested, marketOpen ? 1000 : 300000) : new Map();
+    let providerQuotes = new Map<string, any>();
+    let keys: { nifty?: string; bank?: string; sensex?: string; gold?: string; silver?: string; crude?: string } = {};
+    try {
+      keys = await memo('stoclio:index-keys', 6 * 3600000, indexKeys);
+      const requested = [keys.nifty, keys.bank, keys.sensex, keys.gold, keys.silver, keys.crude].filter((key): key is string => !!key);
+      providerQuotes = requested.length ? await getQuotes(requested, marketOpen ? 1000 : 300000) : new Map();
+    } catch {
+      providerQuotes = new Map();
+    }
+    const yahoo = await yahooQuotes(['^NSEI', '^NSEBANK', '^BSESN', 'GC=F', 'SI=F', 'CL=F']);
+    const providerOrFallback = (key: string | undefined, fallbackSymbol: string) => {
+      if (key) {
+        const provider = quoteFor(providerQuotes, key);
+        if (provider.ltp != null) return provider;
+      }
+      const quote = yahoo.get(fallbackSymbol);
+      return quote
+        ? { ltp: quote.ltp, changePct: quote.changePct, providerTimestamp: quote.providerTimestamp, receivedAt: quote.receivedAt }
+        : { ltp: null, changePct: null, providerTimestamp: null, receivedAt: null };
+    };
     return json({
-      nifty: quoteFor(quotes, keys.nifty),
-      bank: quoteFor(quotes, keys.bank),
-      sensex: quoteFor(quotes, keys.sensex),
-      gold: quoteFor(quotes, keys.gold),
-      silver: quoteFor(quotes, keys.silver),
-      crude: quoteFor(quotes, keys.crude),
+      nifty: providerOrFallback(keys.nifty, '^NSEI'),
+      bank: providerOrFallback(keys.bank, '^NSEBANK'),
+      sensex: providerOrFallback(keys.sensex, '^BSESN'),
+      gold: providerOrFallback(keys.gold, 'GC=F'),
+      silver: providerOrFallback(keys.silver, 'SI=F'),
+      crude: providerOrFallback(keys.crude, 'CL=F'),
       marketStatus: marketOpen ? 'open' : 'closed',
       at: Date.now()
     });

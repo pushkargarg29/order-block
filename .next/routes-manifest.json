@@ -140,6 +140,12 @@
       "namedRegex": "^/api/options/chart(?:/)?$"
     },
     {
+      "page": "/api/platform-health",
+      "regex": "^/api/platform\\-health(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/platform\\-health(?:/)?$"
+    },
+    {
       "page": "/api/quotes",
       "regex": "^/api/quotes(?:/)?$",
       "routeKeys": {},

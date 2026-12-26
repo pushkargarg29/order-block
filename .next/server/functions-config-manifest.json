@@ -38,6 +38,7 @@
     "/api/options/chart": {
       "maxDuration": 60
     },
+    "/api/platform-health": {},
     "/api/quotes": {},
     "/api/scan": {
       "maxDuration": 300

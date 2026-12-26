@@ -1,35 +1,42 @@
 import Link from 'next/link';
+import FooterClock from './FooterClock';
 
 export default function Footer() {
   return (
     <footer className="footer">
       <div className="container">
-        <div className="foot-grid">
-          <div>
-            <div className="logo" style={{ marginBottom: 14 }}><span className="logo-wordmark"><span className="logo-wordmark-main">Stoc</span><span className="logo-wordmark-accent">lio</span></span></div>
-            <p className="muted" style={{ maxWidth: 420, lineHeight: 1.6 }}>
-              Market-structure, order-block and liquidity analytics for active NSE stock-futures contracts. Available without registration.
+        <div className="footer-main">
+          <section className="footer-brand" aria-label="About Stoclio">
+            <Link href="/" className="footer-logo" aria-label="Stoclio home">
+              <span className="logo-wordmark"><span className="logo-wordmark-main">Stoc</span><span className="logo-wordmark-accent">lio</span></span>
+            </Link>
+            <p>
+              A structured market-analysis workspace for NSE F&amp;O stocks, designed to review market structure, liquidity, derivatives context and analytical plans.
             </p>
-          </div>
-          <div>
+          </section>
+          <nav className="footer-column" aria-label="Platform pages">
             <h4>Platform</h4>
             <Link href="/board">Liquidity Board</Link>
-            <Link href="/watchlist">Watchlist</Link>
-            <Link href="/plans">Trade Plans</Link>
-            <Link href="/options">Option Chain</Link>
             <Link href="/chart">Order Block Charts</Link>
+            <Link href="/plans">Trade Plans</Link>
             <Link href="/xray">Market X-Ray</Link>
-          </div>
-          <div>
+          </nav>
+          <nav className="footer-column" aria-label="Legal and resources">
             <h4>Resources</h4>
-            <a href="/methodology">Methodology</a>
             <Link href="/disclaimer">Disclaimer &amp; Risk</Link>
-          </div>
+            <Link href="/methodology">Data &amp; methodology</Link>
+          </nav>
         </div>
         <div className="foot-bottom">
-          © {new Date().getFullYear()} Stoclio.
-          <br />
-          NSE market data. Stoclio is an analytics platform and is not a SEBI-registered investment adviser. Nothing on this site is investment advice. Trading in derivatives involves substantial risk of loss.
+          <div className="footer-health-row">
+            <p>© {new Date().getFullYear()} Stoclio.</p>
+            <div className="footer-health-status">
+              <FooterClock />
+            </div>
+          </div>
+          <p className="footer-risk-note">
+            Stoclio is not a SEBI-registered investment adviser or research analyst. Data and analytical outputs may be delayed, incomplete or unavailable. Nothing on this platform is investment advice or an order. Trading derivatives involves substantial risk.
+          </p>
         </div>
       </div>
     </footer>

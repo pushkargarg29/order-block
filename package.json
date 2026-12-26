@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/fit.test.ts tests/core.test.ts tests/technical.test.ts tests/options.test.ts tests/cron-auth.test.ts tests/ratelimit.test.ts tests/scan-health.test.ts",
+    "test": "tsx --test tests/fit.test.ts tests/core.test.ts tests/technical.test.ts tests/options.test.ts tests/cron-auth.test.ts tests/ratelimit.test.ts tests/scan-health.test.ts tests/security.test.ts",
     "backtest": "tsx scripts/backtest.ts",
     "test:e2e": "playwright test"
   },

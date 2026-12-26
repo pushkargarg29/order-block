@@ -7,6 +7,7 @@ import { memo } from './cache';
 import { unstable_cache } from 'next/cache';
 import { intradayBucket, resample } from './indicators';
 import { markProviderCooldown, providerCooldownRemainingMs } from './provider-cooldown';
+import { providerRequestFailed, providerRequestStarted, providerRequestSucceeded } from './platform-health';
 import { TODAY_5M_CACHE_MS, today5mCacheMs } from './refresh-policy';
 import type { OptionContract, OptionRight } from './options';
 
@@ -34,12 +35,13 @@ function sharedData<T>(key: string, revalidate: number, load: () => Promise<T>):
 }
 
 function token(): string {
-  const t = process.env.UPSTOX_ACCESS_TOKEN;
+  const t = process.env.MARKET_DATA_ACCESS_TOKEN ?? process.env.UPSTOX_ACCESS_TOKEN;
   if (!t) throw new UpstoxError('Live market data is not configured on the server.', 503);
   return t;
 }
 
 export async function get(bucket: string, path: string, attempt = 0): Promise<any> {
+  const startedAt = providerRequestStarted();
   let cooldownMs = providerCooldownRemainingMs(bucket);
   if (cooldownMs > 0) throw rateLimitedError(cooldownMs);
   await acquire(bucket);
@@ -47,6 +49,7 @@ export async function get(bucket: string, path: string, attempt = 0): Promise<an
   if (cooldownMs > 0) throw rateLimitedError(cooldownMs);
   const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${token()}`, Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (res.status === 429) {
+    providerRequestFailed(bucket);
     const retryHeader = res.headers.get('retry-after');
     const providerDelayMs = retryAfterMs(retryHeader);
     if (providerDelayMs > 0) markProviderCooldown(bucket, providerDelayMs);
@@ -64,6 +67,7 @@ export async function get(bucket: string, path: string, attempt = 0): Promise<an
     );
   }
   if (!res.ok) {
+    providerRequestFailed(bucket);
     if (res.status === 401) { console.error('[stoclio] data provider rejected the access token (401)'); throw new UpstoxError('Live market data connection needs to be renewed.', 503); }
     console.error(`[stoclio] data provider HTTP ${res.status} for ${path.split('?')[0]}`);
     throw new UpstoxError('Live market data is temporarily unavailable. Please retry shortly.', 502);
@@ -76,6 +80,7 @@ export async function get(bucket: string, path: string, attempt = 0): Promise<an
       Math.ceil(retryMs / 1000) || undefined
     );
   }
+  providerRequestSucceeded(bucket, startedAt);
   return res.json();
 }
 
@@ -170,7 +175,7 @@ export function patchLast(c: Candle[], ltp: number | undefined, tf: Timeframe, d
   return out;
 }
 
-export type Quote = { key: string; ltp: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number; volume: number; oi: number; receivedAt: number };
+export type Quote = { key: string; ltp: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number; volume: number; oi: number; receivedAt: number; providerTimestamp: number | null };
 const nonNegative = (value: unknown) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; };
 
 async function fetchQuotes(keys: string[]): Promise<Map<string, Quote>> {
@@ -184,8 +189,12 @@ async function fetchQuotes(keys: string[]): Promise<Map<string, Quote>> {
       const q = data[k]; const token: string = typeof q.instrument_token === 'string' ? q.instrument_token : k;
       const ltp = Number(q.last_price), change = Number(q.net_change ?? 0), prev = ltp - change;
       if (!Number.isFinite(ltp) || ltp <= 0 || !Number.isFinite(change) || !Number.isFinite(prev) || prev <= 0) continue;
+      const reported = Number(q.exchange_timestamp ?? q.timestamp ?? q.last_trade_time ?? 0);
+      const providerTimestamp = Number.isFinite(reported) && reported > 0
+        ? (reported > 10_000_000_000 ? reported : reported * 1000)
+        : null;
       const quote: Quote = { key: k, ltp, change, changePct: (change / prev) * 100, open: nonNegative(q.ohlc?.open), high: nonNegative(q.ohlc?.high),
-        low: nonNegative(q.ohlc?.low), prevClose: prev, volume: nonNegative(q.volume), oi: nonNegative(q.oi), receivedAt };
+        low: nonNegative(q.ohlc?.low), prevClose: prev, volume: nonNegative(q.volume), oi: nonNegative(q.oi), receivedAt, providerTimestamp };
       out.set(k, quote);
       if (token !== k) out.set(token, { ...quote, key: token });
     }

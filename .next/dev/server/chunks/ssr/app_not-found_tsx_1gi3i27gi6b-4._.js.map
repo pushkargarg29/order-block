@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///workspaces/order-block/app/not-found.tsx"],"sourcesContent":["import Link from 'next/link';\nexport default function NotFound() {\n  return (\n    <div className=\"container\" style={{ padding: '120px 20px', textAlign: 'center' }}>\n      <h1 style={{ fontSize: 64, fontWeight: 850 }} className=\"grad\">404</h1>\n      <p className=\"muted\" style={{ margin: '12px 0 28px' }}>The requested resource could not be found.</p>\n      <Link href=\"/\" className=\"btn btn-primary\">Return to homepage</Link>\n    </div>\n  );\n}\n"],"names":["NotFound","className","style","padding","textAlign","fontSize","fontWeight","margin","href"],"mappings":";;;;;AAAA;;;AACe,SAASA;IACtB,qBACE,8OAAC;QAAIC,WAAU;QAAYC,OAAO;YAAEC,SAAS;YAAcC,WAAW;QAAS;;0BAC7E,8OAAC;gBAAGF,OAAO;oBAAEG,UAAU;oBAAIC,YAAY;gBAAI;gBAAGL,WAAU;0BAAO;;;;;;0BAC/D,8OAAC;gBAAEA,WAAU;gBAAQC,OAAO;oBAAEK,QAAQ;gBAAc;0BAAG;;;;;;0BACvD,8OAAC,0LAAI;gBAACC,MAAK;gBAAIP,WAAU;0BAAkB;;;;;;;;;;;;AAGjD"}}]
+}

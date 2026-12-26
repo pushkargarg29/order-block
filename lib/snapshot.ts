@@ -65,11 +65,11 @@ export const initialTop = (tf: Timeframe = '15m', waitMs = 450) => isProductionB
 // ---------- per-symbol chart ----------
 export type ChartPayload = Awaited<ReturnType<typeof buildChart>>;
 async function buildChart(symbol: string, tf: Timeframe) {
-  const inst = await findSymbol(symbol);
-  if (!inst) return null;
+  let inst = await findSymbol(symbol).catch(() => null);
+  if (!inst) inst = { symbol: symbol.toUpperCase(), name: symbol.toUpperCase(), key: '', lot: 0, futKey: null, futExpiry: null };
   const [r, dailyHistory] = await Promise.all([
     analyzeSymbol(inst, tf),
-    tf === '1d' ? getDailyHistory(inst.key) : Promise.resolve(null)
+    tf === '1d' && inst.key ? getDailyHistory(inst.key).catch(() => null) : Promise.resolve(null)
   ]);
   const candles = dailyHistory
     ? Array.from(new Map([...dailyHistory, ...r.candles].map(c => [c.t, c])).values()).sort((a, b) => a.t - b.t).slice(-2600)

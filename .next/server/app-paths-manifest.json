@@ -8,6 +8,7 @@
   "/api/market-feed/route": "app/api/market-feed/route.js",
   "/api/options/chart/route": "app/api/options/chart/route.js",
   "/api/options/route": "app/api/options/route.js",
+  "/api/platform-health/route": "app/api/platform-health/route.js",
   "/api/quotes/route": "app/api/quotes/route.js",
   "/api/scan/route": "app/api/scan/route.js",
   "/api/top/route": "app/api/top/route.js",
