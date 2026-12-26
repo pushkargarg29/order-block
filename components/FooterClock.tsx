@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 export default function FooterClock() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     setNow(new Date());
@@ -11,11 +11,17 @@ export default function FooterClock() {
     return () => window.clearInterval(timer);
   }, []);
 
+  if (!now) return <div className="footer-clock" aria-hidden="true"><span>—</span><strong>--:--:-- <small>IST</small></strong></div>;
+
   const date = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata',
     day: '2-digit',
     month: 'short',
     year: 'numeric'
+  }).format(now);
+  const day = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short'
   }).format(now);
   const time = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -26,9 +32,10 @@ export default function FooterClock() {
   }).format(now);
 
   return (
-    <div className="footer-clock" role="timer" aria-label={`Indian Standard Time ${date}, ${time}`}>
-      <span>{date}</span>
-      <strong>{time} <small>IST</small></strong>
+    <div className="footer-clock" role="timer" aria-label={`Indian Standard Time ${day}, ${date}, ${time}`}>
+      <strong>{date}</strong>
+      <strong>{day}</strong>
+      <strong>{time} <em>IST</em></strong>
     </div>
   );
 }

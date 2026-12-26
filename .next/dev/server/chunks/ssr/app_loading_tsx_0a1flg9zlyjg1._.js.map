@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///workspaces/order-block/app/loading.tsx"],"sourcesContent":["export default function Loading() {\n  return (\n    <div className=\"container\" aria-busy=\"true\" aria-live=\"polite\">\n      <div className=\"page-head\"><div style={{ width: '100%' }}><div className=\"skeleton\" style={{ height: 40, width: 'min(420px,80%)' }} /><div className=\"skeleton\" style={{ height: 18, width: 'min(620px,95%)', marginTop: 12 }} /></div></div>\n      <div className=\"skeleton\" style={{ height: 88, marginBottom: 20 }} />\n      <div className=\"skeleton\" style={{ height: 'min(480px,60vh)' }} />\n    </div>\n  );\n}\n"],"names":["Loading","className","style","width","height","marginTop","marginBottom"],"mappings":";;;;;;AAAe,SAASA;IACtB,qBACE,8OAAC;QAAIC,WAAU;QAAY,aAAU;QAAO,aAAU;;0BACpD,8OAAC;gBAAIA,WAAU;0BAAY,cAAA,8OAAC;oBAAIC,OAAO;wBAAEC,OAAO;oBAAO;;sCAAG,8OAAC;4BAAIF,WAAU;4BAAWC,OAAO;gCAAEE,QAAQ;gCAAID,OAAO;4BAAiB;;;;;;sCAAK,8OAAC;4BAAIF,WAAU;4BAAWC,OAAO;gCAAEE,QAAQ;gCAAID,OAAO;gCAAkBE,WAAW;4BAAG;;;;;;;;;;;;;;;;;0BAC5N,8OAAC;gBAAIJ,WAAU;gBAAWC,OAAO;oBAAEE,QAAQ;oBAAIE,cAAc;gBAAG;;;;;;0BAChE,8OAAC;gBAAIL,WAAU;gBAAWC,OAAO;oBAAEE,QAAQ;gBAAkB;;;;;;;;;;;;AAGnE"}}]
-}

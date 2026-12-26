@@ -97,11 +97,14 @@ export default function ChartClient({ symbol, initialTf, syncTimeframe, initial 
     };
     const fromServer = initial && initial.symbol === symbol && initial.tf === tf;
     if (fromServer) show(initial);
-    else {
+    if (!fromServer) {
       const hit = cachedChart<Resp>(symbol, tf, 120000);
       if (!hit) setD(prev => (prev && prev.symbol === symbol ? prev : null)); // keep the old chart visible while switching timeframe
-      load(true);
     }
+    // Refresh server-seeded payloads too; provider/fallback snapshots can change.
+    // Use the network for seeded payloads so stale seed context cannot suppress
+    // the browser/session refresh.
+    load(!fromServer);
     const id = setInterval(() => { if (isMarketOpen() && document.visibilityState === 'visible') load(false); }, chartRefreshMs(tf));
     return () => { stop = true; clearInterval(id); };
   }, [symbol, tf, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -53,7 +53,7 @@ test('navbar stays usable at desktop widths without overlapping search', async (
 
   const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
   const menu = page.getByRole('button', { name: 'Menu' });
-  const search = page.getByRole('search');
+  const search = page.locator('header.nav').getByRole('search');
   await expect(menu).toBeVisible();
   await expect(navigation).toBeHidden();
 
@@ -73,7 +73,7 @@ test('navbar stays usable at desktop widths without overlapping search', async (
   await expect(navigation).toBeVisible();
   await expect(menu).toBeHidden();
   const [logoBox, navigationBox, wideSearchBox] = await Promise.all([
-    page.getByRole('link', { name: 'Stoclio home' }).boundingBox(),
+    page.locator('header.nav').getByRole('link', { name: 'Stoclio home' }).boundingBox(),
     navigation.boundingBox(),
     search.boundingBox()
   ]);
@@ -262,7 +262,7 @@ test('stock chart controls load a simulated backtest', async ({ page }) => {
       at: Date.now()
     } });
   });
-  await stubJson(page, '**/api/candles?**', {
+  await stubJson(page, '**/api/candles**', {
     symbol: 'RELIANCE',
     name: 'Reliance Industries',
     lot: 250,

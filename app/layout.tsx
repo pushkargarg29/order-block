@@ -24,7 +24,7 @@ export const viewport: Viewport = { themeColor: '#050506', width: 'device-width'
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await headers();
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body>
         <TermsAcceptanceGate>
           <TimeframeProvider>
